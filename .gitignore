@@ -1,7 +1,4 @@
 .documentation/PruebaDb_Develovers-main
-.env
-env
-credenciales.py
 
 # Entorno virtual
 env/
@@ -22,6 +19,7 @@ static/
 
 # Variables de entorno
 .env
+credenciales.py
 
 # Editores / SO
 .vscode/

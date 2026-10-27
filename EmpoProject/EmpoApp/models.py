@@ -53,12 +53,10 @@ class PerfilUsuario(models.Model):
     
     def clean(self):
         super().clean()
-
-        if self.rol == self.Rol.VENDEDOR and not self.telefono_fijo:
+        if (self.rol == self.Rol.VENDEDOR) and not self.telefono_fijo:
             raise ValidationError({
                 "telefono_fijo": "Obligatorio para vendedores."
             })
-
         if self.rut and not self.rut_valido(self.rut):
             raise ValidationError({
                 "rut": "RUT inválido (módulo 11)."
