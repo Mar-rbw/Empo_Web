@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lista de Proyectos</title>
+</head>
+<body>
+    <h1>Lista de proyectos</h1>
+    <h2>Busqueda</h2>
+    <form method="get">
+        <input type="text" name="q" placeholder="Buscar proyecto..." value="{{ q }}" />
+        <select name="categoria">
+            <option value="">Todas las categorias</option>
+            {% for categoria in categorias %}
+            <option 
+                value="{{ categoria.pk }}"
+                {% if categoria.pk|stringformat:"s" == categoria_id %}selected{% endif %}
+            >{{ categoria.nombre }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit">Buscar</button>
+    </form>
+    <a href="{% url 'crear_proyecto' %}">Nuevo proyecto</a>
+    <ul>
+        {% for proyecto in proyectos %}
+        <li>
+            {{ proyecto.titulo }} - por {{ proyecto.usuario.username }}
+            {% if proyecto.usuario == user %}
+            <a href="{% url 'editar_proyecto' proyecto.pk %}">Editar</a>
+            <a href="{% url 'eliminar_proyecto' proyecto.pk %}">Eliminar</a>
+            {% endif %}
+        </li>
+        {% empty %}
+        <li>No hay proyectos registrados.</li>
+        {% endfor %}
+    </ul>
+</body>
+</html>
