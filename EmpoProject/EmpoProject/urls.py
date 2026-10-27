@@ -20,6 +20,7 @@ from django.contrib.auth import views as auth_views
 from EmpoApp import views as EmpoApp
 
 ## https://developer.mozilla.org/es/docs/Learn_web_development/Extensions/Server-side/Django/Authentication
+## https://developer.mozilla.org/es/docs/Learn_web_development/Extensions/Server-side/Django/Authentication#creación_de_usuarios_y_grupos
 
 urlpatterns = [
     path('admin/', admin.site.urls),
