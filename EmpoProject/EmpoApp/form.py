@@ -1,33 +1,26 @@
 from django import forms
-from django.contrib.auth.forms import UserCreationForm, AuthenticationForm, PasswordResetForm, SetPasswordForm, 
+from django.contrib.auth.models import User
 
-from .models import PerfilUsuario, Producto, Etiqueta, Categoria
+from django.contrib.auth.forms import (
+    UserCreationForm,
+    AuthenticationForm,
+    PasswordResetForm,
+    SetPasswordForm
+)
 
-## https://medium.com/@21bcs11201/django-built-in-auth-forms-477bab52d2cb
-
-""" Lo que se heredo de AUTH_USER
-    AUTH_USER {
-        int id PK
-        string username UK
-        string password
-        string first_name
-        string last_name
-        string email
-        boolean is_staff
-        boolean is_active
-        boolean is_superuser
-        datetime last_login
-        datetime date_joined
-    } """
-
-class RegistrarUsuario(UserCreationForm)
+from .models import (
+    PerfilUsuario,
+    Producto,
+    Etiqueta,
+    Categoria
+)
 
 
+class PerfilUsuarioForm(forms.ModelForm):
 
-class PerfilUsuarioForm(forms.ModelForm)):
     class Meta:
         model = PerfilUsuario
-        field = [
+        fields = [
             "rut",
             "celular",
             "direccion",
@@ -35,21 +28,22 @@ class PerfilUsuarioForm(forms.ModelForm)):
             "pais",
             "ciudad",
             "region",
-            "codigo_postal"
+            "codigo_postal",
         ]
-class ImagenPerfilForm(forms.ModelForm):
-    model = PerfilUsuario
-    fields = ["rutaImagen"]
+
 
 class EtiquetaForm(forms.ModelForm):
+
     class Meta:
         model = Etiqueta
-        field = ["nombre"]
+        fields = ["nombre"]
+
 
 class ProductoForm(forms.ModelForm):
+
     class Meta:
         model = Producto
-        field = [
+        fields = [
             "categoria",
             "nombre",
             "descripcion",
@@ -57,9 +51,42 @@ class ProductoForm(forms.ModelForm):
             "stock",
             "rutaImagen",
             "estado"
-            ]
+        ]
+
 
 class CategoriaForm(forms.ModelForm):
+
     class Meta:
         model = Categoria
-        field = ["nombre"]
+        fields = ["nombre"]
+
+
+class RegistroForm(UserCreationForm):
+
+    first_name = forms.CharField(label="Nombre")
+    last_name = forms.CharField(label="Apellido")
+    email = forms.EmailField(label="Correo electrónico")
+
+    class Meta(UserCreationForm.Meta):
+        model = User
+        fields = (
+            "username",
+            "first_name",
+            "last_name",
+            "email",
+        )
+
+
+class LoginForm(AuthenticationForm):
+
+    username = forms.EmailField(
+        label="Correo electrónico"
+    )
+
+
+class RecuperarPasswordForm(PasswordResetForm):
+    pass
+
+
+class NuevaPasswordForm(SetPasswordForm):
+    pass

@@ -12,7 +12,7 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 
 from pathlib import Path
 import os
-from .credenciales import CREDENCIALES
+#from .credenciales import CREDENCIALES
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -86,7 +86,7 @@ WSGI_APPLICATION = 'EmpoProject.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.1/ref/settings/#databases
 
-DATABASES = {
+""" DATABASES = {
     "default": {
         "ENGINE": CREDENCIALES["engine"],
         "NAME": CREDENCIALES["name"],
@@ -95,7 +95,20 @@ DATABASES = {
         "HOST": CREDENCIALES["host"],
         "PORT": CREDENCIALES["port"],
     }
+} """
+
+CREDENCIALES = {
+    "engine": "django.db.backends.sqlite3",
+    "name": str(BASE_DIR / "db.sqlite3"),
 }
+
+DATABASES = {
+    "default": {
+        "ENGINE": CREDENCIALES["engine"],
+        "NAME": CREDENCIALES["name"]
+    }
+}
+
 
 
 # Password validation
@@ -133,9 +146,6 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.1/howto/static-files/
 
 STATIC_URL = 'static/'
-STATICFILES_DIRS = [
-    BASE_DIR / "static",
-]
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field

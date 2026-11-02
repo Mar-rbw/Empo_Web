@@ -5,6 +5,8 @@ from django.db.models import Q
 from django.utils import timezone
 
 # Nota: Agregar T.atomic https://www.geeksforgeeks.org/python/transaction-atomic-with-django/
+# Nota: Terminar de implementar verbose_name, Verbose_name_plural
+
 
 """ Lo que se heredo de AUTH_USER
     AUTH_USER {
