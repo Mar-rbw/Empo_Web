@@ -42,6 +42,10 @@ class PerfilUsuario(models.Model):
     codigo_postal = models.CharField(max_length=20, blank=True)
     rol = models.CharField(max_length=20, choices=Rol.choices, default=Rol.COMPRADOR)
     estado = models.CharField(max_length=20, choices=Estado.choices, default=Estado.ACTIVO)
+    rutaImagen = models.ImageField(
+        upload_to="media/",
+        blank=True,
+        null=True)
 
     class Meta:
         db_table = "perfil_usuario"
@@ -104,7 +108,10 @@ class Producto(models.Model):
     descripcion = models.TextField(max_length=500)
     precio = models.PositiveIntegerField()
     stock = models.PositiveIntegerField(default=0)
-    rutaImagen = models.CharField(max_length=500, blank=True)
+    rutaImagen = models.ImageField(
+    upload_to="media/",
+    blank=True,
+    null=True)
     estado = models.CharField(max_length=20, choices=Estado.choices, default=Estado.AGOTADO)
     fecha_publicacion = models.DateTimeField(default=timezone.now)
 
@@ -275,6 +282,7 @@ class DetalleCarrito(models.Model):
 
 class OrdenCompra(models.Model):
     class Estado(models.TextChoices):
+        PENDIENTE = "Pendiente", "Pendiente"
         PENDIENTE_APROBACION = "Pendiente_Aprobacion", "Pendiente_Aprobacion"
         PENDIENTE_PAGO = "Pendiente_Pago", "Pendiente de pago"
         PROCESANDO = "Procesando", "Procesando"
