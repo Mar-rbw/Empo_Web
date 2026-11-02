@@ -1,1 +1,55 @@
 {% extends "base.html" %}
+
+{% block title %}Home{% endblock title %}
+{% block content %}
+<!-- section hero -->
+<section>
+    <h1>Bienvenido a Empo</h1>
+    <p>Nosotros somos tal tal tal</p>
+</section>
+<!-- section contadores -->
+<section>
+    <div>
+        <!-- Carta productos activos -->
+        <div></div>
+        <!-- Carta cantidad de etiquetas -->
+        <div></div>
+        <!-- Carta pedidos realizados -->
+        <div></div>
+    </div>
+</section>
+<!-- Productos más recientes -->
+<section>
+    <h1>Productos más recientes</h1>
+    <div>
+        {% include "components/baseCardProductoReciente.html" %}
+        {% include "components/baseCardProductoReciente.html" %}
+        {% include "components/baseCardProductoReciente.html" %}
+        {% include "components/baseCardProductoReciente.html" %}
+    </div>
+</section>
+<!-- section Productos -->
+<section>
+    <div>
+        <!-- Filtro por categoria -->
+        <div>
+            
+        </div>
+        <!-- Order by -->
+        <div>
+            <p>Ordenar por:</p>
+            <select class="form-select form-select-lg mb-3" aria-label="Large select example">
+                <option selected>Open this select menu</option>
+                <option value="1">Fecha: Antiguo a Nuevo</option>
+                <option value="2">Fecha: Nuevo a Antiguo</option>
+                <option value="3">Precio: Barato a Caro</option>
+                <option value="4">Precio: Caro a Barato</option>
+            </select>
+        </div>
+        <div>
+            <!-- Listado de elementos base -->
+        </div>
+    </div>
+
+</section>
+{% endblock content %}

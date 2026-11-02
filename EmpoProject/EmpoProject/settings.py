@@ -11,18 +11,28 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 """
 
 from pathlib import Path
-from env import sk
-from credenciales import CREDENCIALES
+import os
+from .credenciales import CREDENCIALES
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+with open(BASE_DIR / ".env", encoding="utf-8") as archivo:
+    for linea in archivo:
+        linea = linea.strip()
+
+        if not linea or linea.startswith("#"):
+            continue
+
+        clave, valor = linea.split("=", 1)
+        os.environ.setdefault(clave.strip(), valor.strip())
 
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = sk
+SECRET_KEY = os.environ["sk"]
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
@@ -77,7 +87,14 @@ WSGI_APPLICATION = 'EmpoProject.wsgi.application'
 # https://docs.djangoproject.com/en/5.1/ref/settings/#databases
 
 DATABASES = {
-    'default': CREDENCIALES
+    "default": {
+        "ENGINE": CREDENCIALES["engine"],
+        "NAME": CREDENCIALES["name"],
+        "USER": CREDENCIALES["user"],
+        "PASSWORD": CREDENCIALES["password"],
+        "HOST": CREDENCIALES["host"],
+        "PORT": CREDENCIALES["port"],
+    }
 }
 
 

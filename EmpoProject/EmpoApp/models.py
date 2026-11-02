@@ -275,6 +275,7 @@ class DetalleCarrito(models.Model):
 
 class OrdenCompra(models.Model):
     class Estado(models.TextChoices):
+        PENDIENTE_APROBACION = "Pendiente_Aprobacion", "Pendiente_Aprobacion"
         PENDIENTE_PAGO = "Pendiente_Pago", "Pendiente de pago"
         PROCESANDO = "Procesando", "Procesando"
         PAGADA = "Pagada", "Pagada"
@@ -283,6 +284,7 @@ class OrdenCompra(models.Model):
 
     usuario = models.ForeignKey(User, on_delete=models.PROTECT, related_name="ordenes", db_column="id_usuario")
     metodo_pago = models.ForeignKey(MetodoPago, on_delete=models.PROTECT, related_name="ordenes", db_column="id_metodo_pago")
+    orden_origen = models.ForeignKey("self", on_delete=models.PROTECT, null=True, blank=True, related_name="ordenes_pago")
     pasarela = models.ForeignKey(PasarelaPago, on_delete=models.PROTECT, related_name="ordenes", db_column="id_pasarela")
     fecha = models.DateTimeField(default=timezone.now)
     estado = models.CharField(max_length=25, choices=Estado.choices, default=Estado.PENDIENTE_PAGO)

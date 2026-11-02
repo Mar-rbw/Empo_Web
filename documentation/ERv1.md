@@ -104,8 +104,9 @@ erDiagram
         int id_usuario FK
         int id_metodo_pago FK
         int id_pasarela FK
+        int id_orden_origen FK "Opcional; identifica la orden inicial"
         datetime fecha
-        string estado "Pendiente_Pago, Procesando, Pagada, Cancelada, Reembolsada(Default='Pendiente_Pago')"
+        string estado "Pendiente_Aprobacion, Pendiente_Pago, Procesando, Pagada, Cancelada, Reembolsada(Default='Pendiente_Pago')"
         int total "Monto total que debe pagar el cliente"
     }
 
@@ -153,6 +154,8 @@ erDiagram
     AUTH_USER ||--o{ ORDEN_COMPRA : realiza
     METODO_PAGO ||--o{ ORDEN_COMPRA : utiliza
     PASARELA_PAGO ||--o{ ORDEN_COMPRA : procesa
+    ORDEN_COMPRA |o--o{ ORDEN_COMPRA : genera_orden_pago
+
 
     ORDEN_COMPRA ||--o{ DETALLE_ORDEN : contiene
     PRODUCTO ||--o{ DETALLE_ORDEN : corresponde
@@ -167,5 +170,37 @@ erDiagram
 
 
 
+
+erDiagram
+    ORDEN_COMPRA {
+        int id_orden PK
+        int id_usuario FK
+        
+        int id_metodo_pago FK "Opcional hasta el pago"
+        int id_pasarela FK "Opcional hasta el pago"
+        datetime fecha
+        string estado "Pendiente_Aprobacion, Pendiente_Pago, Procesando, Pagada, Cancelada, Reembolsada"
+        int total
+    }
+
+    DETALLE_ORDEN {
+        int id_detalle_orden PK
+        int id_orden FK
+        int id_producto FK
+        int id_solicitud FK,UK
+        int cantidad
+        int precio_unitario
+        string estado "Pendiente, Confirmado, Preparando, Enviado, Entregado, Cancelado, Reembolsado"
+        int subtotal
+    }
+
+    SOLICITUD {
+        int id_solicitud PK
+        int id_producto FK
+        int id_comprador FK
+        int cantidad
+        datetime fecha
+        string estado "Pendiente, Aceptada, Rechazada, Cancelada"
+    }
 
     
