@@ -1,8 +1,12 @@
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
+from django.core.validators import FileExtensionValidator
 from django.db import models
 from django.db.models import Q
 from django.utils import timezone
+
+
+
 
 # Nota: Agregar T.atomic https://www.geeksforgeeks.org/python/transaction-atomic-with-django/
 # Nota: Terminar de implementar verbose_name, Verbose_name_plural
@@ -45,9 +49,16 @@ class PerfilUsuario(models.Model):
     rol = models.CharField(max_length=20, choices=Rol.choices, default=Rol.COMPRADOR)
     estado = models.CharField(max_length=20, choices=Estado.choices, default=Estado.ACTIVO)
     rutaImagen = models.ImageField(
-        upload_to="media/",
-        blank=True,
-        null=True)
+    upload_to="perfilUsuario/%Y/%m",
+    blank=True,
+    null=True,
+    validators=[
+        FileExtensionValidator(
+            allowed_extensions=["jpg", "jpeg", "png"],
+            message="Formato de imagen no válido. Solo se permiten archivos JPG, JPEG y PNG."
+        ),
+        validate_image_size
+    ])
 
     class Meta:
         db_table = "perfil_usuario"
@@ -111,9 +122,15 @@ class Producto(models.Model):
     precio = models.PositiveIntegerField()
     stock = models.PositiveIntegerField(default=0)
     rutaImagen = models.ImageField(
-    upload_to="media/",
+    upload_to="producto/%Y/%m",
     blank=True,
-    null=True)
+    null=True,
+    validators=[
+        FileExtensionValidator(
+            allowed_extensions=ALLOWED_IMAGE_EXTENSIONS
+        ),
+        validate_image_size
+    ])
     estado = models.CharField(max_length=20, choices=Estado.choices, default=Estado.AGOTADO)
     fecha_publicacion = models.DateTimeField(default=timezone.now)
 
