@@ -1,1 +1,146 @@
 {% extends "base.html" %}
+
+{% block title %}Mi carrito | Empo{% endblock %}
+
+{% block content %}
+    <h1 class="mb-4">Mi carrito</h1>
+
+    {% if detalles %}
+        <div class="row g-4">
+            <section class="col-12 col-lg-8" aria-label="Productos del carrito">
+                {% for detalle in detalles %}
+                    <article class="card mb-3">
+                        <div class="card-body">
+                            <h2 class="h5">
+                                {{ detalle.producto.nombre }}
+                            </h2>
+
+                            <p class="text-body-secondary">
+                                Vendedor:
+                                {{ detalle.producto.vendedor.username }}
+                            </p>
+
+                            <p>
+                                Precio unitario registrado:
+                                ${{ detalle.precio_unitario }} CLP
+                            </p>
+
+                            <p>
+                                Stock actual:
+                                {{ detalle.producto.stock }}
+                            </p>
+
+                            <form
+                                method="post"
+                                action="{% url 'carrito_compra' %}"
+                                class="d-flex align-items-end gap-2 flex-wrap"
+                            >
+                                {% csrf_token %}
+
+                                <input
+                                    type="hidden"
+                                    name="producto_id"
+                                    value="{{ detalle.producto_id }}"
+                                >
+
+                                <div>
+                                    <label
+                                        for="cantidad-{{ detalle.pk }}"
+                                        class="form-label"
+                                    >
+                                        Cantidad
+                                    </label>
+
+                                    <input
+                                        type="number"
+                                        id="cantidad-{{ detalle.pk }}"
+                                        name="cantidad"
+                                        value="{{ detalle.cantidad }}"
+                                        min="1"
+                                        step="1"
+                                        class="form-control"
+                                        required
+                                    >
+                                </div>
+
+                                <button
+                                    type="submit"
+                                    name="accion"
+                                    value="actualizar"
+                                    class="btn btn-outline-primary"
+                                >
+                                    Actualizar
+                                </button>
+                            </form>
+
+                            <p class="fw-bold mt-3">
+                                Subtotal:
+                                ${{ detalle.subtotal_estimado }} CLP
+                            </p>
+
+                            <form
+                                method="post"
+                                action="{% url 'carrito_compra' %}"
+                            >
+                                {% csrf_token %}
+
+                                <input
+                                    type="hidden"
+                                    name="producto_id"
+                                    value="{{ detalle.producto_id }}"
+                                >
+
+                                <button
+                                    type="submit"
+                                    name="accion"
+                                    value="eliminar"
+                                    class="btn btn-outline-danger btn-sm"
+                                >
+                                    Quitar
+                                </button>
+                            </form>
+                        </div>
+                    </article>
+                {% endfor %}
+            </section>
+
+            <aside class="col-12 col-lg-4" aria-labelledby="resumenTitulo">
+                <div class="card">
+                    <div class="card-body">
+                        <h2 id="resumenTitulo" class="h4">
+                            Resumen
+                        </h2>
+
+                        <p class="fs-5 fw-bold">
+                            Total estimado: ${{ total }} CLP
+                        </p>
+
+                        <p class="text-body-secondary">
+                            El carrito no reserva stock.
+                            Los productos requieren una solicitud
+                            aprobada antes del pago.
+                        </p>
+
+                        <a
+                            href="{% url 'listado_producto' %}"
+                            class="btn btn-outline-secondary w-100"
+                        >
+                            Seguir explorando
+                        </a>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    {% else %}
+        <p class="alert alert-info">
+            Tu carrito está vacío.
+        </p>
+
+        <a
+            href="{% url 'listado_producto' %}"
+            class="btn btn-primary"
+        >
+            Explorar productos
+        </a>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Crear producto | Empo{% endblock %}
+
+{% block content %}
+    <h1 class="mb-4">Crear producto</h1>
+
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {{ form.as_p }}
+
+        <button type="submit" class="btn btn-primary">
+            Crear producto
+        </button>
+
+        <a
+            href="{% url 'lista_producto_vendedor' %}"
+            class="btn btn-secondary"
+        >
+            Cancelar
+        </a>
+    </form>
+{% endblock %}

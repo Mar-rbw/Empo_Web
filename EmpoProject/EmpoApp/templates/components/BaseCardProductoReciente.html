@@ -1,5 +1,43 @@
-<a href="">
-    <img src="" alt="ProductoRecienteDemo">
-    <p>NombreProducto</p>
-    <p>Precio</p>
-</a>
+<article class="card h-100">
+    {% if producto.rutaImagen %}
+        <img
+            src="{{ producto.rutaImagen.url }}"
+            class="card-img-top object-fit-contain"
+            alt="{{ producto.nombre }}"
+            width="400"
+            height="260"
+            loading="lazy"
+            decoding="async"
+        >
+    {% else %}
+        <div
+            class="bg-body-tertiary p-5 text-center text-body-secondary"
+        >
+            Sin imagen disponible
+        </div>
+    {% endif %}
+
+    <div class="card-body d-flex flex-column">
+        <h3 class="h5 card-title">
+            {{ producto.nombre }}
+        </h3>
+
+        <p class="card-text">
+            {{ producto.descripcion|truncatechars:100 }}
+        </p>
+
+        <p class="fw-bold mt-auto">
+            ${{ producto.precio }} CLP
+        </p>
+
+        <a
+            class="btn btn-outline-primary"
+            href="{% url 'detalle_producto' %}?producto_id={{ producto.pk }}"
+        >
+            Ver producto
+            <span class="visually-hidden">
+                {{ producto.nombre }}
+            </span>
+        </a>
+    </div>
+</article>

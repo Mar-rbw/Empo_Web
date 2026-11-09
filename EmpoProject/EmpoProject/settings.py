@@ -12,7 +12,7 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 
 from pathlib import Path
 import os
-#from .credenciales import CREDENCIALES
+from .credenciales import CREDENCIALES
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -86,7 +86,7 @@ WSGI_APPLICATION = 'EmpoProject.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.1/ref/settings/#databases
 
-""" DATABASES = {
+DATABASES = {
     "default": {
         "ENGINE": CREDENCIALES["engine"],
         "NAME": CREDENCIALES["name"],
@@ -95,19 +95,8 @@ WSGI_APPLICATION = 'EmpoProject.wsgi.application'
         "HOST": CREDENCIALES["host"],
         "PORT": CREDENCIALES["port"],
     }
-} """
-
-CREDENCIALES = {
-    "engine": "django.db.backends.sqlite3",
-    "name": str(BASE_DIR / "db.sqlite3"),
 }
 
-DATABASES = {
-    "default": {
-        "ENGINE": CREDENCIALES["engine"],
-        "NAME": CREDENCIALES["name"]
-    }
-}
 
 
 
@@ -128,6 +117,8 @@ AUTH_PASSWORD_VALIDATORS = [
         'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
     },
 ]
+
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
 
 # Internationalization
@@ -157,3 +148,5 @@ LOGOUT_REDIRECT_URL='home'
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+CSRF_FAILURE_VIEW = "EmpoApp.views.error_csrf"

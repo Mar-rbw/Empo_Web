@@ -1,5 +1,45 @@
-{% extends "baseError.html" %}
+{% extends "base.html" %}
 
-{% block title %}Ups!! 404{% endblock title %}
+{% block title %}Página no encontrada | Empo{% endblock %}
 
-{% block content %}Este es un error 404 customizado con bootstrap{% endblock content %}
+{% block content %}
+    <div class="row justify-content-center py-5">
+        <section
+            class="col-12 col-md-8 col-lg-6 text-center"
+            aria-labelledby="errorTitulo"
+        >
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4 p-md-5">
+                    <span class="badge text-bg-secondary mb-3">
+                        Error 404
+                    </span>
+
+                    <h1 id="errorTitulo" class="h2 mb-3">
+                        No encontramos esta página
+                    </h1>
+
+                    <p class="text-body-secondary">
+                        El enlace puede haber cambiado o el contenido
+                        ya no está disponible.
+                    </p>
+
+                    <div class="d-flex justify-content-center gap-2 flex-wrap mt-4">
+                        <a
+                            href="{% url 'home' %}"
+                            class="btn btn-primary"
+                        >
+                            Ir al inicio
+                        </a>
+
+                        <a
+                            href="{% url 'listado_producto' %}"
+                            class="btn btn-outline-secondary"
+                        >
+                            Explorar productos
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+{% endblock %}

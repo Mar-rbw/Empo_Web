@@ -1,0 +1,260 @@
+{% extends "base.html" %}
+
+{% block title %}Mis compras | Empo{% endblock %}
+
+{% block content %}
+    <!-- Bienvenida -->
+    <section class="mb-4">
+        <div class="d-flex justify-content-between align-items-center gap-3 flex-wrap">
+            <div>
+                <h1 class="h2">
+                    Bienvenido,
+                    {{ user.get_full_name|default:user.username }}
+                </h1>
+                <p class="text-body-secondary mb-0">
+                    Revisa tus solicitudes y el estado de tus compras.
+                </p>
+            </div>
+
+            <a
+                href="{% url 'listado_producto' %}"
+                class="btn btn-primary"
+            >
+                Explorar catálogo
+            </a>
+        </div>
+    </section>
+
+    <!-- Contadores -->
+    <section class="mb-4" aria-labelledby="resumenTitulo">
+        <h2 id="resumenTitulo" class="visually-hidden">
+            Resumen de compras
+        </h2>
+
+        <div class="row g-3">
+            <div class="col-12 col-md-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h3 class="h6 text-body-secondary">
+                            En tránsito
+                        </h3>
+                        <p class="fs-3 fw-bold mb-0">
+                            {{ unidades_en_transito }} unidades
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h3 class="h6 text-body-secondary">
+                            Órdenes pendientes
+                        </h3>
+                        <p class="fs-3 fw-bold mb-0">
+                            {{ ordenes_pendientes }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h3 class="h6 text-body-secondary">
+                            Unidades entregadas
+                        </h3>
+                        <p class="fs-3 fw-bold mb-0">
+                            {{ unidades_entregadas }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Solicitud aceptada -->
+    {% if solicitud_aceptada %}
+        <section
+            class="card mb-4"
+            aria-labelledby="solicitudTitulo"
+        >
+            <div class="card-body">
+                <h2 id="solicitudTitulo" class="h5">
+                    Una de tus solicitudes aceptadas
+                </h2>
+
+                <div class="d-flex gap-3 align-items-center flex-wrap">
+                    {% if solicitud_aceptada.producto.rutaImagen %}
+                        <img
+                            src="{{ solicitud_aceptada.producto.rutaImagen.url }}"
+                            alt=""
+                            class="rounded object-fit-contain"
+                            width="100"
+                            height="100"
+                        >
+                    {% endif %}
+
+                    <div>
+                        <p class="fw-semibold mb-1">
+                            {{ solicitud_aceptada.producto.nombre }}
+                        </p>
+
+                        <p class="mb-1">
+                            Vendedor:
+                            {{ solicitud_aceptada.producto.vendedor.username }}
+                        </p>
+
+                        <p class="mb-1">
+                            Cantidad solicitada:
+                            {{ solicitud_aceptada.cantidad }}
+                        </p>
+
+                        <span class="badge text-bg-success">
+                            Solicitud aceptada
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    {% endif %}
+
+    <!-- Órdenes -->
+    <section aria-labelledby="ordenesTitulo">
+        <h2 id="ordenesTitulo" class="h4 mb-3">
+            Mis órdenes
+        </h2>
+
+        {% for orden in page_obj %}
+            <article class="card mb-4">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between gap-2 flex-wrap">
+                        <h3 class="h5 mb-0">
+                            Orden #{{ orden.pk }}
+                        </h3>
+
+                        <span class="badge text-bg-secondary">
+                            {{ orden.get_estado_display }}
+                        </span>
+                    </div>
+                </div>
+
+                <div class="card-body">
+                    <p class="text-body-secondary">
+                        Creada el {{ orden.fecha|date:"d/m/Y H:i" }}
+                    </p>
+
+                    {% for detalle in orden.detalles_dashboard %}
+                        <section class="border rounded p-3 mb-3">
+                            <h4 class="h6">
+                                {{ detalle.producto.nombre }}
+                            </h4>
+
+                            <p class="small text-body-secondary">
+                                Vendedor:
+                                {{ detalle.producto.vendedor.username }}
+                            </p>
+
+                            <p class="mb-1">
+                                Cantidad: {{ detalle.cantidad }}
+                            </p>
+
+                            <p class="fw-semibold">
+                                Subtotal: ${{ detalle.subtotal }} CLP
+                            </p>
+
+                            {% if detalle.estado == "Cancelado" %}
+                                <p class="text-danger mb-0">
+                                    Producto cancelado.
+                                </p>
+
+                            {% elif detalle.estado == "Reembolsado" %}
+                                <p class="text-body-secondary mb-0">
+                                    Producto reembolsado.
+                                </p>
+
+                            {% elif orden.estado == "Pagada" %}
+                                <p class="small mb-2">
+                                    Estado del producto:
+                                    {{ detalle.get_estado_display }}
+                                </p>
+
+                                <label for="avance-{{ forloop.counter }}" class="form-label">
+                                    Avance de {{ detalle.producto.nombre }}
+                                </label>
+                                <progress 
+                                    id="avance-{{ forloop.counter }}"
+                                    class="progress w-100" 
+                                    value="{{ detalle.avance }}" 
+                                    max="100"
+                                    style="height: 1rem;"
+                                >
+                                    {{ detalle.avance }}%
+                                </progress>
+
+                                <p class="small text-body-secondary mt-2 mb-0">
+                                    Confirmado → Preparando →
+                                    Enviado → Entregado
+                                </p>
+
+                            {% else %}
+                                <p class="small text-body-secondary mb-0">
+                                    Estado del producto:
+                                    {{ detalle.get_estado_display }}.
+                                    Consulta también el estado de la orden.
+                                </p>
+                            {% endif %}
+                        </section>
+                    {% empty %}
+                        <p class="text-body-secondary">
+                            Esta orden no contiene productos.
+                        </p>
+                    {% endfor %}
+
+                    <p class="fw-bold text-end mb-0">
+                        Total: ${{ orden.total }} CLP
+                    </p>
+                </div>
+            </article>
+        {% empty %}
+            <p class="alert alert-info">
+                Todavía no tienes órdenes de compra.
+            </p>
+        {% endfor %}
+
+        {% if page_obj.has_other_pages %}
+            <nav aria-label="Páginas de órdenes">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a
+                                class="page-link"
+                                href="?page={{ page_obj.previous_page_number }}"
+                            >
+                                Anterior
+                            </a>
+                        </li>
+                    {% endif %}
+
+                    <li class="page-item active">
+                        <span class="page-link" aria-current="page">
+                            {{ page_obj.number }}
+                            de {{ page_obj.paginator.num_pages }}
+                        </span>
+                    </li>
+
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a
+                                class="page-link"
+                                href="?page={{ page_obj.next_page_number }}"
+                            >
+                                Siguiente
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        {% endif %}
+    </section>
+{% endblock %}

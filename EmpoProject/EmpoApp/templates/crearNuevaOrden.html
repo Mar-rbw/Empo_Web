@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Crear orden de compra | Empo{% endblock %}
+
+{% block content %}
+    <h1 class="mb-4">Crear orden de compra</h1>
+
+    <p>
+        Selecciona las solicitudes aceptadas que quieres
+        incluir. Las demás podrán utilizarse después.
+    </p>
+
+    <p class="text-body-secondary">
+        Los importes se calcularán con los precios actuales.
+        Crear la orden no realiza un cobro ni reserva stock.
+    </p>
+
+    <form method="post">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger" role="alert">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <fieldset class="mb-4">
+            <legend class="h5">
+                {{ form.detalles.label }}
+            </legend>
+
+            {{ form.detalles.errors }}
+
+            {% for checkbox in form.detalles %}
+                <div class="mb-2">
+                    {{ checkbox }}
+                </div>
+            {% empty %}
+                <p class="alert alert-info">
+                    No tienes solicitudes aceptadas disponibles.
+                </p>
+            {% endfor %}
+        </fieldset>
+
+        <div class="mb-3">
+            {{ form.metodo_pago.label_tag }}
+            {{ form.metodo_pago }}
+            {{ form.metodo_pago.errors }}
+        </div>
+
+        <div class="mb-3">
+            {{ form.pasarela.label_tag }}
+            {{ form.pasarela }}
+            {{ form.pasarela.errors }}
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            Crear orden
+        </button>
+
+        <a
+            href="{% url 'lista_ordenes_compra' %}"
+            class="btn btn-secondary"
+        >
+            Cancelar
+        </a>
+    </form>
+{% endblock %}

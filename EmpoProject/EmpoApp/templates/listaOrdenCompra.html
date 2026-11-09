@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}Mis órdenes de compra | Empo{% endblock %}
+
+{% block content %}
+    <h1 class="mb-4">Mis órdenes de compra</h1>
+
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Orden</th>
+                    <th scope="col">Fecha</th>
+                    <th scope="col">Método de pago</th>
+                    <th scope="col">Pasarela</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col">Total</th>
+                    <th scope="col">Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for orden in page_obj %}
+                    <tr>
+                        <td>#{{ orden.pk }}</td>
+                        <td>{{ orden.fecha|date:"d/m/Y H:i" }}</td>
+                        <td>{{ orden.metodo_pago }}</td>
+                        <td>{{ orden.pasarela }}</td>
+                        <td>${{ orden.total }} CLP</td>
+                        <td>
+                            {% if not orden.orden_origen_id and orden.estado != "Cancelada" %}
+                                <a
+                                    href="{% url 'crear_nueva_orden' orden.pk %}"
+                                    class="btn btn-outline-primary btn-sm"
+                                >
+                                    Seleccionar productos aprobados
+                                </a>
+                            {% else %}
+                                <span class="text-body-secondary">—</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            {% if orden.estado == "Pagada" %}
+                                <span class="badge text-bg-success">
+                                    {{ orden.get_estado_display }}
+                                </span>
+                            {% elif orden.estado == "Cancelada" %}
+                                <span class="badge text-bg-danger">
+                                    {{ orden.get_estado_display }}
+                                </span>
+                            {% elif orden.estado == "Reembolsada" %}
+                                <span class="badge text-bg-secondary">
+                                    {{ orden.get_estado_display }}
+                                </span>
+                            {% else %}
+                                <span class="badge text-bg-warning">
+                                    {{ orden.get_estado_display }}
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <td>${{ orden.total }} CLP</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="7">
+                            Todavía no tienes órdenes de compra.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+        <nav aria-label="Páginas de órdenes de compra">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a
+                            class="page-link"
+                            href="?page={{ page_obj.previous_page_number }}"
+                        >
+                            Anterior
+                        </a>
+                    </li>
+                {% endif %}
+
+                <li class="page-item active">
+                    <span class="page-link" aria-current="page">
+                        {{ page_obj.number }}
+                        de {{ page_obj.paginator.num_pages }}
+                    </span>
+                </li>
+
+                {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a
+                            class="page-link"
+                            href="?page={{ page_obj.next_page_number }}"
+                        >
+                            Siguiente
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}Desactivar producto | Empo{% endblock %}
+
+{% block content %}
+    <h1>Desactivar producto</h1>
+
+    <p>
+        ¿Quieres desactivar
+        <strong>{{ producto.nombre }}</strong>?
+    </p>
+
+    <p class="text-body-secondary">
+        Dejará de aparecer en el catálogo público.
+        Las solicitudes y órdenes existentes se conservarán.
+    </p>
+
+    <form method="post">
+        {% csrf_token %}
+
+        <button type="submit" class="btn btn-danger">
+            Desactivar
+        </button>
+
+        <a
+            href="{% url 'lista_producto_vendedor' %}"
+            class="btn btn-secondary"
+        >
+            Cancelar
+        </a>
+    </form>
+{% endblock %}

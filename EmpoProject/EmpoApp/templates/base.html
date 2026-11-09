@@ -1,64 +1,181 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}{% endblock title %}</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-B/GM4XqrwHnWXNOWMbloTmrYXZg10cakYGmpfsR/bbzQ6JAJI4ihuyADKLnBgrCe" crossorigin="anonymous">
+
+    <title>{% block title %}Empo{% endblock %}</title>
+
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+        integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB"
+        crossorigin="anonymous"
+    >
+
     <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+
 </head>
-<body>
-    <header>
-        <nav class="navbar navbar-expand-lg sticky-top">
-            <div class="container-fluid">
-                <!-- Logo -->
-                <div>
-                    <img src="" alt="Empo_logo">
-                    <a href="{% url 'home' %}">Empo</a>
-                </div>
-                <!-- Lista Categoria OffCanvas-->
-                <div>
 
-                </div>
-                <!-- Urls claves -->
-                <div>
-                    <a href='{% url "listado_producto" %}'>Explorar</a>
+<body class="d-flex flex-column min-vh-100">
+    <a href="#contenido" class="visually-hidden-focusable">
+        Saltar al contenido
+    </a>
+
+    <header class="sticky-top">
+        <nav class="navbar bg-body-tertiary border-bottom"
+             aria-label="Navegación principal">
+            <div class="container gap-2">
+                <a class="navbar-brand" href="{% url 'home' %}">
+                    Empo
+                </a>
+
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <a
+                        class="btn btn-outline-secondary"
+                        href="{% url 'listado_producto' %}"
+                    >
+                        Explorar
+                    </a>
+
                     {% if user.is_authenticated %}
-                        <a href="">Explorar</a>
+                        <a
+                            class="btn btn-outline-primary"
+                            href="{% url 'carrito_compra' %}"
+                        >
+                            Carrito
+                        </a>
 
+                        <button
+                            class="btn btn-primary"
+                            type="button"
+                            data-bs-toggle="offcanvas"
+                            data-bs-target="#perfilOffcanvas"
+                            aria-controls="perfilOffcanvas"
+                        >
+                            Mi cuenta
+                        </button>
+                    {% else %}
+                        <a
+                            class="btn btn-primary"
+                            href="{% url 'login' %}"
+                        >
+                            Iniciar sesión
+                        </a>
+                        <a
+                            class="btn btn-primary"
+                            href="{% url 'signin' %}"
+                        >
+                            Registrarse
+                        </a>
                     {% endif %}
-
-                    
                 </div>
-                <!-- Carrito -->
-                {% if user.is_authenticated %}
-                    <a href="">Explorar</a>
-                {% else %}
-                    
-                {% endif %}
-            
-                <!-- Perfil -->
-                {% if user.is_authenticated %}
-                <div>
-                    <img src="" alt="Perfil">
-                    <button>
-                        <!-- off-canvas -->
-                    </button>
-                </div>
-                    <a href="">Explorar</a>
-                {% else %}
-                
-                {% endif %}
             </div>
         </nav>
     </header>
-    {% block content %}
-    
-    {% endblock content %}
-    <footer>
 
+    {% if user.is_authenticated %}
+        <div
+            class="offcanvas offcanvas-end"
+            tabindex="-1"
+            id="perfilOffcanvas"
+            aria-labelledby="perfilOffcanvasLabel"
+        >
+            <div class="offcanvas-header">
+                <h2 class="offcanvas-title h5" id="perfilOffcanvasLabel">
+                    Mi cuenta
+                </h2>
+
+                <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="offcanvas"
+                    aria-label="Cerrar"
+                ></button>
+            </div>
+
+            <div class="offcanvas-body">
+                <p class="fw-semibold text-break">
+                    {{ user.get_full_name|default:user.username }}
+                </p>
+
+                {% if user.perfil.rutaImagen %}
+                    <img
+                        src="{{ user.perfil.rutaImagen.url }}"
+                        alt=""
+                        class="rounded-circle object-fit-cover mb-3"
+                        width="64"
+                        height="64"
+                    >
+                {% endif %}
+
+                <nav class="d-grid gap-2" aria-label="Mi cuenta">
+                    <a
+                        class="btn btn-outline-secondary"
+                        href="{% url 'carrito_compra' %}"
+                    >
+                        Mi carrito
+                    </a>
+
+                    {% if user.perfil.rol == "Vendedor" %}
+                        <a
+                            class="btn btn-outline-secondary"
+                            href="{% url 'dashboard_vendedor' %}"
+                        >
+                            Panel de vendedor
+                        </a>
+                    {% endif %}
+
+                    <a
+                        class="btn btn-outline-secondary"
+                        href="{% url 'password_change' %}"
+                    >
+                        Cambiar contraseña
+                    </a>
+
+                    <form method="post" action="{% url 'logout_confirmar' %}">
+                        {% csrf_token %}
+                        <button
+                            type="submit"
+                            class="btn btn-outline-danger w-100"
+                        >
+                            Cerrar sesión
+                        </button>
+                    </form>
+                </nav>
+            </div>
+        </div>
+    {% endif %}
+
+    <main id="contenido" class="container py-4 flex-grow-1">
+        {% if messages %}
+            <div aria-live="polite">
+                {% for message in messages %}
+                    <div
+                        class="alert {% if message.level == DEFAULT_MESSAGE_LEVELS.ERROR %}alert-danger{% elif message.level == DEFAULT_MESSAGE_LEVELS.SUCCESS %}alert-success{% elif message.level == DEFAULT_MESSAGE_LEVELS.WARNING %}alert-warning{% else %}alert-info{% endif %}"
+                    >
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="border-top py-3">
+        <div class="container text-center text-body-secondary">
+            <small>© {% now "Y" %} Empo</small>
+        </div>
     </footer>
+
+    <script
+        src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
+        crossorigin="anonymous"
+    ></script>
+
+    {% block extra_js %}{% endblock %}
 </body>
-<script type="module" src="https://cdn.jsdelivr.net/npm/bootstrap@6.0.0-alpha.1/dist/js/bootstrap.bundle.min.js" integrity="sha384-1a/pXj49ZQ1aHEmrJ+gMw1otqoVsYwlEnlD8mIfY2TV03r20Y0CN7uqx1tQogjPL" crossorigin="anonymous"></script>
 </html>

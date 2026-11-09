@@ -1,20 +1,138 @@
 {% extends "base.html" %}
 
-<section>
-    Filtro
-    <div>
-        <h1></h1>
-        <div>
-            <!-- Parametros filtro -->
+{% block title %}Explorar productos | Empo{% endblock %}
+
+{% block content %}
+    <h1 class="mb-4">Explorar productos</h1>
+
+    <!-- Filtros -->
+    <section
+        class="card mb-4"
+        aria-labelledby="filtrosTitulo"
+    >
+        <div class="card-body">
+            <h2 id="filtrosTitulo" class="h5">
+                Filtrar productos
+            </h2>
+
+            <form
+                method="get"
+                action="{% url 'listado_producto' %}"
+                class="row g-3 align-items-end"
+            >
+                {{ filtro_form.non_field_errors }}
+
+                <div class="col-12 col-md-5">
+                    <label
+                        class="form-label"
+                        for="{{ filtro_form.categoria.id_for_label }}"
+                    >
+                        {{ filtro_form.categoria.label }}
+                    </label>
+
+                    {{ filtro_form.categoria }}
+                    {{ filtro_form.categoria.errors }}
+                </div>
+
+                <div class="col-12 col-md-5">
+                    <label
+                        class="form-label"
+                        for="{{ filtro_form.orden.id_for_label }}"
+                    >
+                        {{ filtro_form.orden.label }}
+                    </label>
+
+                    {{ filtro_form.orden }}
+                    {{ filtro_form.orden.errors }}
+                </div>
+
+                <div class="col-12 col-md-2">
+                    <button
+                        type="submit"
+                        class="btn btn-primary w-100"
+                    >
+                        Aplicar
+                    </button>
+                </div>
+
+                <div class="col-12">
+                    <a href="{% url 'listado_producto' %}">
+                        Limpiar filtros
+                    </a>
+                </div>
+            </form>
         </div>
-    </div>
-</section>
-<section>
-    <title></title>
-    <div>
-        <!-- Card de productos -->
-    </div>
-    <div>
-        <!-- información paginación -->
-    </div>
-</section>
+    </section>
+
+    <!-- Resultados -->
+    <section aria-labelledby="resultadosTitulo">
+        <h2 id="resultadosTitulo" class="h4">
+            Productos
+        </h2>
+
+        <p class="text-body-secondary">
+            {{ page_obj.paginator.count }} productos encontrados.
+        </p>
+
+        <div class="row g-4">
+            {% for producto in page_obj %}
+                <div class="col-12 col-sm-6 col-lg-3">
+                    {% include "components/baseCardProductoReciente.html" with producto=producto only %}
+                </div>
+            {% empty %}
+                <div class="col-12">
+                    <p class="alert alert-info">
+                        No se encontraron productos con estos filtros.
+                    </p>
+                </div>
+            {% endfor %}
+        </div>
+
+        {% if page_obj.paginator.count %}
+            <p class="text-body-secondary mt-4">
+                Mostrando {{ page_obj.start_index }}
+                a {{ page_obj.end_index }}
+                de {{ page_obj.paginator.count }} productos.
+            </p>
+        {% endif %}
+
+        <!-- Paginación -->
+        {% if page_obj.has_other_pages %}
+            <nav aria-label="Páginas de productos">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a
+                                class="page-link"
+                                href="?{{ parametros_filtro }}&amp;page={{ page_obj.previous_page_number }}"
+                            >
+                                Anterior
+                            </a>
+                        </li>
+                    {% endif %}
+
+                    <li class="page-item active">
+                        <span
+                            class="page-link"
+                            aria-current="page"
+                        >
+                            {{ page_obj.number }}
+                            de {{ page_obj.paginator.num_pages }}
+                        </span>
+                    </li>
+
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a
+                                class="page-link"
+                                href="?{{ parametros_filtro }}&amp;page={{ page_obj.next_page_number }}"
+                            >
+                                Siguiente
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        {% endif %}
+    </section>
+{% endblock %}

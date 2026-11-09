@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block title %}Solicitudes recibidas | Empo{% endblock %}
+
+{% block content %}
+    <h1 class="mb-4">Solicitudes recibidas</h1>
+
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Solicitud</th>
+                    <th scope="col">Producto</th>
+                    <th scope="col">Comprador</th>
+                    <th scope="col">Cantidad</th>
+                    <th scope="col">Fecha</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col">Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for solicitud in page_obj %}
+                    <tr>
+                        <td>#{{ solicitud.pk }}</td>
+                        <td>{{ solicitud.producto.nombre }}</td>
+                        <td>{{ solicitud.comprador.username }}</td>
+                        <td>{{ solicitud.cantidad }}</td>
+                        <td>{{ solicitud.fecha|date:"d/m/Y H:i" }}</td>
+
+                        <td>
+                            <span class="badge text-bg-secondary">
+                                {{ solicitud.get_estado_display }}
+                            </span>
+                        </td>
+
+                        <td>
+                            {% if solicitud.estado == "Pendiente" and puede_responder %}
+                                <form
+                                    method="post"
+                                    action="{% url 'responder_solicitud' solicitud.pk %}"
+                                    class="d-flex gap-2"
+                                >
+                                    {% csrf_token %}
+
+                                    <button
+                                        type="submit"
+                                        name="accion"
+                                        value="aceptar"
+                                        class="btn btn-success btn-sm"
+                                    >
+                                        Aceptar
+                                    </button>
+
+                                    <button
+                                        type="submit"
+                                        name="accion"
+                                        value="rechazar"
+                                        class="btn btn-outline-danger btn-sm"
+                                    >
+                                        Rechazar
+                                    </button>
+                                </form>
+                            {% else %}
+                                <span class="text-body-secondary">
+                                    Sin acciones disponibles
+                                </span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="7">
+                            Todavía no has recibido solicitudes.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+        <nav aria-label="Páginas de solicitudes recibidas">
+            <ul class="pagination justify-content-center">
+                {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a
+                            class="page-link"
+                            href="?page={{ page_obj.previous_page_number }}"
+                        >
+                            Anterior
+                        </a>
+                    </li>
+                {% endif %}
+
+                <li class="page-item active">
+                    <span class="page-link" aria-current="page">
+                        {{ page_obj.number }}
+                        de {{ page_obj.paginator.num_pages }}
+                    </span>
+                </li>
+
+                {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a
+                            class="page-link"
+                            href="?page={{ page_obj.next_page_number }}"
+                        >
+                            Siguiente
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+    {% endif %}
+{% endblock %}

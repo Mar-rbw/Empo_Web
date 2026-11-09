@@ -1,8 +1,12 @@
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
+from security.validate_rut import validate_rut, normalizar_rut
+from security.validate_image_size import validate_image_size
+from security.validate_image_content import validate_image_content
+from security.constants import ALLOWED_IMAGE_EXTENSIONS
 from django.db import models
-from django.db.models import Q
+from django.db.models import Q, F
 from django.utils import timezone
 
 
@@ -38,7 +42,7 @@ class PerfilUsuario(models.Model):
         BLOQUEADO = "Bloqueado", "Bloqueado"
 
     usuario = models.OneToOneField(User, on_delete=models.CASCADE, related_name="perfil", db_column="id_usuario")
-    rut = models.CharField(max_length=12, unique=True)
+    rut = models.CharField(max_length=12, unique=True, validators=[validate_rut])
     celular = models.CharField(max_length=20, blank=True)
     direccion = models.CharField(max_length=255, blank=True)
     telefono_fijo = models.CharField(max_length=20, blank=True)
@@ -49,61 +53,50 @@ class PerfilUsuario(models.Model):
     rol = models.CharField(max_length=20, choices=Rol.choices, default=Rol.COMPRADOR)
     estado = models.CharField(max_length=20, choices=Estado.choices, default=Estado.ACTIVO)
     rutaImagen = models.ImageField(
-    upload_to="perfilUsuario/%Y/%m",
-    blank=True,
-    null=True,
-    validators=[
-        FileExtensionValidator(
-            allowed_extensions=["jpg", "jpeg", "png"],
-            message="Formato de imagen no válido. Solo se permiten archivos JPG, JPEG y PNG."
-        ),
-        validate_image_size
-    ])
+        upload_to="perfilUsuario/%Y/%m",
+        blank=True,
+        null=True,
+        validators=[
+            FileExtensionValidator(
+                allowed_extensions=ALLOWED_IMAGE_EXTENSIONS,
+            ),
+            validate_image_size,
+            validate_image_content,
+        ]
+    )
 
     class Meta:
         db_table = "perfil_usuario"
         verbose_name = "Perfil de usuario"
-        verbose_name_plural = "Perfiles de usuario"
+        verbose_name_plural = "Perfiles de usuarios"
 
     def __str__(self):
         return f"{self.usuario.username} ({self.rol})"
-    
+
+    def clean_fields(self, exclude=None):
+        if self.rut and (exclude is None or "rut" not in exclude):
+            self.rut = normalizar_rut(self.rut)
+
+        super().clean_fields(exclude=exclude)
+
     def clean(self):
         super().clean()
-        if (self.rol == self.Rol.VENDEDOR) and not self.telefono_fijo:
+
+        telefono = (self.telefono_fijo or "").strip()
+
+        if self.rol == self.Rol.VENDEDOR and not telefono:
             raise ValidationError({
                 "telefono_fijo": "Obligatorio para vendedores."
             })
-        if self.rut and not self.rut_valido(self.rut):
-            raise ValidationError({
-                "rut": "RUT inválido (módulo 11)."
-            })
-
-    @staticmethod
-    def rut_valido(rut):
-        normalizado = rut.replace(".", "").replace("-", "").strip().upper()
-        if len(normalizado) < 2 or not normalizado[:-1].isdigit():
-            return False
-        cuerpo = normalizado[:-1]
-        dv = normalizado[-1]
-        suma = sum(
-            int(d) * (2 + i % 6)
-            for i, d in enumerate(reversed(cuerpo))
-        )
-        resto = 11 - (suma % 11)
-        if resto == 11:
-            esperado = "0"
-        elif resto == 10:
-            esperado = "K"
-        else:
-            esperado = str(resto)
-        return dv == esperado
-
+        
 class Categoria(models.Model):
     nombre = models.CharField(max_length=120)
 
     class Meta:
         db_table = "categoria"
+        verbose_name = "Categoria"
+        verbose_name_plural = "Categorias"
+        
 
     def __str__(self):
         return self.nombre
@@ -122,20 +115,24 @@ class Producto(models.Model):
     precio = models.PositiveIntegerField()
     stock = models.PositiveIntegerField(default=0)
     rutaImagen = models.ImageField(
-    upload_to="producto/%Y/%m",
-    blank=True,
-    null=True,
-    validators=[
-        FileExtensionValidator(
-            allowed_extensions=ALLOWED_IMAGE_EXTENSIONS
-        ),
-        validate_image_size
-    ])
+        upload_to="producto/%Y/%m",
+        blank=True,
+        null=True,
+        validators=[
+            FileExtensionValidator(
+                allowed_extensions=ALLOWED_IMAGE_EXTENSIONS,
+            ),
+            validate_image_size,
+            validate_image_content,
+        ]
+    )
     estado = models.CharField(max_length=20, choices=Estado.choices, default=Estado.AGOTADO)
     fecha_publicacion = models.DateTimeField(default=timezone.now)
 
     class Meta:
         db_table = "producto"
+        verbose_name = "Producto"
+        verbose_name_plural = "Productos"
         constraints = [models.CheckConstraint(condition=Q(precio__gt=0), name="producto_precio_positivo")]
 
     def clean(self):
@@ -159,6 +156,8 @@ class Etiqueta(models.Model):
 
     class Meta:
         db_table = "etiqueta"
+        verbose_name = "Etiqueta"
+        verbose_name_plural = "Etiquetas"
 
     def __str__(self):
         return self.nombre
@@ -170,6 +169,8 @@ class EtiquetaProducto(models.Model):
 
     class Meta:
         db_table = "etiqueta_producto"
+        verbose_name = "Etiqueta de Producto"
+        verbose_name_plural = "Etiquetas de Productos"
         constraints = [models.UniqueConstraint(fields=["producto", "etiqueta"], name="uq_etiqueta_producto")]
 
     def clean(self):
@@ -200,6 +201,8 @@ class Solicitud(models.Model):
 
     class Meta:
         db_table = "solicitud"
+        verbose_name = "Solicitud"
+        verbose_name_plural = "Solicitudes"
         constraints = [
             models.CheckConstraint(condition=Q(cantidad__gt=0), name="solicitud_cantidad_positiva"),
             models.UniqueConstraint(fields=["producto", "comprador"], condition=Q(estado="Pendiente"), name="uq_solicitud_pendiente_producto_comprador"),
@@ -232,6 +235,8 @@ class MetodoPago(models.Model):
 
     class Meta:
         db_table = "metodo_pago"
+        verbose_name = "Metodo de Pago"
+        verbose_name_plural = "Metodos de Pago"
 
     def __str__(self):
         return f"{self.tipo} - {self.proveedor}"
@@ -250,6 +255,8 @@ class PasarelaPago(models.Model):
 
     class Meta:
         db_table = "pasarela_pago"
+        verbose_name = "Pasarela de pago"
+        verbose_name_plural = "Pasarelas de Pagos"
 
     def __str__(self):
         return self.proveedor
@@ -267,6 +274,8 @@ class CarritoCompra(models.Model):
 
     class Meta:
         db_table = "carrito_compra"
+        verbose_name = "Carrito de compras"
+        verbose_name_plural = "Carritos de Compras"
 
     def __str__(self):
         return f"Carrito {self.pk}"
@@ -280,9 +289,12 @@ class DetalleCarrito(models.Model):
 
     class Meta:
         db_table = "detalle_carrito"
+        verbose_name = "Detalle de carrito"
+        verbose_name_plural = "Detalles de Carritos"
         constraints = [
             models.CheckConstraint(condition=Q(cantidad__gt=0), name="detalle_carrito_cantidad_positiva"),
             models.CheckConstraint(condition=Q(precio_unitario__gt=0), name="detalle_carrito_precio_positivo"),
+            models.UniqueConstraint(fields=["carrito", "producto"], name="uq_carrito_producto")
         ]
 
     def clean(self):
@@ -302,7 +314,7 @@ class DetalleCarrito(models.Model):
 class OrdenCompra(models.Model):
     class Estado(models.TextChoices):
         PENDIENTE = "Pendiente", "Pendiente"
-        PENDIENTE_APROBACION = "Pendiente_Aprobacion", "Pendiente_Aprobacion"
+        PENDIENTE_APROBACION = "Pendiente_Aprobacion", "Pendiente de Aprobacion"
         PENDIENTE_PAGO = "Pendiente_Pago", "Pendiente de pago"
         PROCESANDO = "Procesando", "Procesando"
         PAGADA = "Pagada", "Pagada"
@@ -310,19 +322,97 @@ class OrdenCompra(models.Model):
         REEMBOLSADA = "Reembolsada", "Reembolsada"
 
     usuario = models.ForeignKey(User, on_delete=models.PROTECT, related_name="ordenes", db_column="id_usuario")
-    metodo_pago = models.ForeignKey(MetodoPago, on_delete=models.PROTECT, related_name="ordenes", db_column="id_metodo_pago")
+    metodo_pago = models.ForeignKey(
+        MetodoPago,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="ordenes",
+        db_column="id_metodo_pago",
+    )
     orden_origen = models.ForeignKey("self", on_delete=models.PROTECT, null=True, blank=True, related_name="ordenes_pago")
-    pasarela = models.ForeignKey(PasarelaPago, on_delete=models.PROTECT, related_name="ordenes", db_column="id_pasarela")
+    pasarela = models.ForeignKey(
+        PasarelaPago,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="ordenes",
+        db_column="id_pasarela",
+    )
     fecha = models.DateTimeField(default=timezone.now)
-    estado = models.CharField(max_length=25, choices=Estado.choices, default=Estado.PENDIENTE_PAGO)
+    estado = models.CharField(
+        max_length=25,
+        choices=Estado.choices,
+        default=Estado.PENDIENTE_APROBACION,
+    )
     total = models.PositiveIntegerField()
 
     class Meta:
         db_table = "orden_compra"
+        verbose_name = "Orden de compra"
+        verbose_name_plural = "Ordenes de Compras"
 
+
+    
+    def clean(self):
+        super().clean()
+
+        errores = {}
+
+        if self.orden_origen_id is None:
+            # Orden inicial.
+            if self.estado in {
+                self.Estado.PENDIENTE_PAGO,
+                self.Estado.PROCESANDO,
+                self.Estado.PAGADA,
+                self.Estado.REEMBOLSADA,
+            }:
+                errores["estado"] = (
+                    "La orden inicial no puede tener un estado de pago."
+                )
+
+        else:
+            # Orden de pago.
+            if self.estado in {
+                self.Estado.PENDIENTE,
+                self.Estado.PENDIENTE_APROBACION,
+            }:
+                errores["estado"] = (
+                    "La orden de pago no puede estar pendiente de aprobación."
+                )
+
+            if self.pk and self.orden_origen_id == self.pk:
+                errores["orden_origen"] = (
+                    "Una orden no puede ser su propio origen."
+                )
+            else:
+                origen = self.orden_origen
+
+                if origen.orden_origen_id is not None:
+                    errores["orden_origen"] = (
+                        "El origen debe ser una orden inicial."
+                    )
+
+                elif origen.usuario_id != self.usuario_id:
+                    errores["orden_origen"] = (
+                        "La orden inicial pertenece a otro comprador."
+                    )
+
+            if not self.metodo_pago_id:
+                errores["metodo_pago"] = (
+                    "Selecciona un método de pago."
+                )
+
+            if not self.pasarela_id:
+                errores["pasarela"] = (
+                    "Selecciona una pasarela."
+                )
+
+        if errores:
+            raise ValidationError(errores)
+        
     def __str__(self):
         return f"Orden {self.pk}"
-
 
 class DetalleOrden(models.Model):
     class Estado(models.TextChoices):
@@ -336,7 +426,10 @@ class DetalleOrden(models.Model):
 
     orden = models.ForeignKey(OrdenCompra, on_delete=models.PROTECT, related_name="detalles", db_column="id_orden")
     producto = models.ForeignKey(Producto, on_delete=models.PROTECT, related_name="detalles_orden", db_column="id_producto")
-    solicitud = models.OneToOneField(Solicitud, on_delete=models.PROTECT, related_name="detalle_orden", db_column="id_solicitud")
+    solicitud = models.ForeignKey(Solicitud, on_delete=models.PROTECT, related_name="detalles_orden", db_column="id_solicitud")
+    detalle_origen = models.OneToOneField("self", on_delete=models.PROTECT, null=True, blank=True, related_name="detalle_pago")
+    nombre_producto = models.CharField(max_length=200, null=True)
+    descripcion_producto = models.TextField(max_length=500, null=True)
     cantidad = models.PositiveIntegerField()
     precio_unitario = models.PositiveIntegerField()
     estado = models.CharField(max_length=20, choices=Estado.choices, default=Estado.PENDIENTE)
@@ -344,22 +437,110 @@ class DetalleOrden(models.Model):
 
     class Meta:
         db_table = "detalle_orden"
+        verbose_name = "Detalle de Orden"
+        verbose_name_plural = "Detalles de Ordenes"
         constraints = [
             models.CheckConstraint(condition=Q(cantidad__gt=0), name="detalle_orden_cantidad_positiva"),
             models.CheckConstraint(condition=Q(precio_unitario__gt=0), name="detalle_orden_precio_positivo"),
-        ]
+            models.CheckConstraint(condition=Q(subtotal=F("cantidad") * F("precio_unitario")), name="detalle_orden_subtotal_correcto"),
+            models.UniqueConstraint(fields=["orden", "solicitud"], name="uq_detalle_orden_solicitud"),
+            ]
 
     def clean(self):
         super().clean()
-        if self.solicitud_id and self.producto_id and (self.solicitud.producto_id != self.producto_id):
-            raise ValidationError({"solicitud": "La solicitud no corresponde al producto."})
-        if self.solicitud_id and self.orden_id and (self.solicitud.comprador_id != self.orden.usuario_id):
-            raise ValidationError({"solicitud": "La solicitud pertenece a otro comprador."})
-        if self.solicitud_id and (self.solicitud.estado != Solicitud.Estado.ACEPTADA):
-            raise ValidationError({"solicitud": "La solicitud debe estar aceptada."})
-        if self.cantidad and self.precio_unitario and (self.subtotal != (self.cantidad * self.precio_unitario)):
-            raise ValidationError({"subtotal": "El subtotal debe ser cantidad por precio unitario."})
 
+        errores = {}
+
+        if self.solicitud_id:
+            solicitud = self.solicitud
+
+            if (
+                self.producto_id
+                and solicitud.producto_id != self.producto_id
+            ):
+                errores["solicitud"] = (
+                    "La solicitud no corresponde al producto."
+                )
+
+            if (
+                self.orden_id
+                and solicitud.comprador_id != self.orden.usuario_id
+            ):
+                errores["orden"] = (
+                    "La orden pertenece a otro comprador."
+                )
+
+            if (
+                self.cantidad is not None
+                and self.cantidad > solicitud.cantidad
+            ):
+                errores["cantidad"] = (
+                    "No puede superar la cantidad solicitada."
+                )
+
+        if self.cantidad is not None and self.precio_unitario is not None:
+            esperado = self.cantidad * self.precio_unitario
+
+            if self.subtotal != esperado:
+                errores["subtotal"] = (
+                    "El subtotal debe ser cantidad por precio unitario."
+                )
+
+        if self.orden_id:
+            orden = self.orden
+            es_orden_pago = orden.orden_origen_id is not None
+
+            if not es_orden_pago and self.detalle_origen_id is not None:
+                errores["detalle_origen"] = (
+                    "Un detalle inicial no puede tener detalle de origen."
+                )
+
+            elif es_orden_pago and self.detalle_origen_id is None:
+                errores["detalle_origen"] = (
+                    "Un detalle de pago debe indicar su detalle inicial."
+                )
+
+            elif es_orden_pago:
+                if self.pk and self.detalle_origen_id == self.pk:
+                    errores["detalle_origen"] = (
+                        "Un detalle no puede ser su propio origen."
+                    )
+                else:
+                    origen = self.detalle_origen
+
+                    if origen.detalle_origen_id is not None:
+                        errores["detalle_origen"] = (
+                            "El origen debe ser un detalle inicial."
+                        )
+
+                    elif origen.orden_id != orden.orden_origen_id:
+                        errores["detalle_origen"] = (
+                            "El detalle no pertenece a la orden inicial indicada."
+                        )
+
+                    else:
+                        campos_copiados = [
+                            "producto_id",
+                            "solicitud_id",
+                            "cantidad",
+                            "precio_unitario",
+                            "subtotal",
+                            "nombre_producto",
+                            "descripcion_producto",
+                        ]
+
+                        if any(
+                            getattr(self, campo) != getattr(origen, campo)
+                            for campo in campos_copiados
+                        ):
+                            errores["detalle_origen"] = (
+                                "Los datos de la copia deben coincidir "
+                                "con el detalle inicial."
+                            )
+
+        if errores:
+            raise ValidationError(errores)
+                
     def __str__(self):
         return f"Detalle orden {self.pk}"
 
@@ -380,6 +561,8 @@ class Pago(models.Model):
 
     class Meta:
         db_table = "pago"
+        verbose_name = "Pago"
+        verbose_name_plural = "Pagos"
         constraints = [models.CheckConstraint(condition=Q(monto__gt=0), name="pago_monto_positivo")]
 
     def __str__(self):
@@ -403,6 +586,12 @@ class TransaccionPago(models.Model):
 
     class Meta:
         db_table = "transaccion_pago"
-
+        verbose_name = "Transaccion de Pago"
+        verbose_name_plural = "Transacciones de Pagos"
+        
+        constraints = [
+            models.UniqueConstraint(fields=["pasarela", "codigo_referencia"],name="uq_pasarela_referencia")
+        ]
+        
     def __str__(self):
         return f"Transacción {self.pk}"

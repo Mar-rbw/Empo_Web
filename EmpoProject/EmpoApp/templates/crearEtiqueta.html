@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Crear etiqueta | Empo{% endblock %}
+
+{% block content %}
+    <h1 class="mb-4">Crear etiqueta</h1>
+
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+
+        <button type="submit" class="btn btn-primary">
+            Crear etiqueta
+        </button>
+
+        <a
+            href="{% url 'lista_etiqueta' %}"
+            class="btn btn-outline-secondary"
+        >
+            Cancelar
+        </a>
+    </form>
+{% endblock %}

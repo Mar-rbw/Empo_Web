@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+
+{% block title %}Panel de vendedor | Empo{% endblock %}
+
+{% block content %}
+    <!-- Bienvenida -->
+    <section class="mb-4">
+        <div class="d-flex justify-content-between align-items-center gap-3 flex-wrap">
+            <h1 class="h2 mb-0">
+                Bienvenido,
+                {{ user.get_full_name|default:user.username }}
+            </h1>
+            
+            <a
+                href="{% url 'lista_producto_vendedor' %}"
+                class="btn btn-primary"
+            >
+                Mis productos
+            </a>
+
+            {% url 'crear_producto' as crear_producto_url %}
+            {% if crear_producto_url and puede_crear_producto %}
+                <a
+                    href="{{ crear_producto_url }}"
+                    class="btn btn-primary"
+                >
+                    Crear producto
+                </a>
+            {% endif %}
+        </div>
+    </section>
+
+    <!-- Indicadores -->
+    <section class="row g-3 mb-4" aria-label="Indicadores de ventas">
+        <div class="col-12 col-md-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h2 class="h6">Ventas del mes</h2>
+                    <p class="fs-3 fw-bold mb-0">
+                        ${{ ventas_mes }} CLP
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h2 class="h6">Solicitudes pendientes</h2>
+                    <p class="fs-3 fw-bold mb-0">
+                        {{ total_pendientes }}
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h2 class="h6">Líneas de venta entregadas</h2>
+                    <p class="fs-3 fw-bold mb-0">
+                        {{ resumen.entregados }}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Resumen -->
+    <section class="mb-5" aria-labelledby="resumenTitulo">
+        <h2 id="resumenTitulo" class="h4 mb-3">
+            Estado de tus ventas pagadas
+        </h2>
+
+        <div class="row g-3 text-center">
+            <div class="col-6 col-lg-3">
+                <div class="border rounded p-3 h-100">
+                    <p class="fs-3 fw-bold">{{ resumen.por_preparar }}</p>
+                    <p class="mb-0">Por preparar</p>
+                </div>
+            </div>
+
+            <div class="col-6 col-lg-3">
+                <div class="border rounded p-3 h-100">
+                    <p class="fs-3 fw-bold">{{ resumen.preparando }}</p>
+                    <p class="mb-0">Preparando</p>
+                </div>
+            </div>
+
+            <div class="col-6 col-lg-3">
+                <div class="border rounded p-3 h-100">
+                    <p class="fs-3 fw-bold">{{ resumen.enviados }}</p>
+                    <p class="mb-0">Enviados</p>
+                </div>
+            </div>
+
+            <div class="col-6 col-lg-3">
+                <div class="border rounded p-3 h-100">
+                    <p class="fs-3 fw-bold">{{ resumen.entregados }}</p>
+                    <p class="mb-0">Entregados</p>
+                </div>
+            </div>
+        </div>
+
+        <p class="small text-body-secondary mt-2">
+            Cada registro representa un producto dentro de una orden,
+            independientemente de su cantidad.
+        </p>
+    </section>
+
+    <!-- Solicitudes -->
+    <section aria-labelledby="solicitudesTitulo">
+        <h2 id="solicitudesTitulo" class="h4 mb-3">
+            Solicitudes pendientes de respuesta
+        </h2>
+
+        {% for solicitud in page_obj %}
+            <article class="card mb-3">
+                <div class="card-body">
+                    <div class="d-flex gap-3 align-items-start">
+                        {% if solicitud.comprador.perfil.rutaImagen %}
+                            <img
+                                src="{{ solicitud.comprador.perfil.rutaImagen.url }}"
+                                alt=""
+                                width="56"
+                                height="56"
+                                class="rounded-circle object-fit-cover"
+                                loading="lazy"
+                            >
+                        {% endif %}
+
+                        <div class="flex-grow-1">
+                            <h3 class="h5">
+                                {{ solicitud.producto.nombre }}
+                            </h3>
+
+                            <p class="mb-1">
+                                Comprador:
+                                {{ solicitud.comprador.get_full_name|default:solicitud.comprador.username }}
+                            </p>
+
+                            <p class="mb-1">
+                                Cantidad: {{ solicitud.cantidad }}
+                            </p>
+
+                            <p class="mb-1">
+                                Precio unitario actual:
+                                ${{ solicitud.producto.precio }} CLP
+                            </p>
+
+                            <p class="small text-body-secondary">
+                                Solicitado hace {{ solicitud.fecha|timesince }}.
+                            </p>
+
+                            {% if puede_responder %}
+                                <form
+                                    method="post"
+                                    action="{% url 'responder_solicitud' solicitud.pk %}"
+                                    class="d-flex gap-2 flex-wrap"
+                                >
+                                    {% csrf_token %}
+
+                                    <button
+                                        type="submit"
+                                        name="accion"
+                                        value="aceptar"
+                                        class="btn btn-success"
+                                    >
+                                        Aceptar solicitud
+                                    </button>
+
+                                    <button
+                                        type="submit"
+                                        name="accion"
+                                        value="rechazar"
+                                        class="btn btn-outline-danger"
+                                    >
+                                        Rechazar solicitud
+                                    </button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </article>
+        {% empty %}
+            <p class="alert alert-info">
+                No tienes solicitudes pendientes.
+            </p>
+        {% endfor %}
+
+        {% if page_obj.has_other_pages %}
+            <nav aria-label="Páginas de solicitudes">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a
+                                class="page-link"
+                                href="?page={{ page_obj.previous_page_number }}"
+                            >
+                                Anterior
+                            </a>
+                        </li>
+                    {% endif %}
+
+                    <li class="page-item active">
+                        <span class="page-link" aria-current="page">
+                            {{ page_obj.number }}
+                            de {{ page_obj.paginator.num_pages }}
+                        </span>
+                    </li>
+
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a
+                                class="page-link"
+                                href="?page={{ page_obj.next_page_number }}"
+                            >
+                                Siguiente
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        {% endif %}
+    </section>
+{% endblock %}

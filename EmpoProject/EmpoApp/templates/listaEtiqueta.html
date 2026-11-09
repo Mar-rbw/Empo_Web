@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}Etiquetas | Empo{% endblock %}
+
+{% block content %}
+    <h1>Etiquetas disponibles</h1>
+
+    <ul class="list-group">
+        {% for etiqueta in etiquetas %}
+            <li class="list-group-item">
+                {{ etiqueta.nombre }}
+            </li>
+        {% empty %}
+            <li class="list-group-item">
+                No hay etiquetas disponibles.
+            </li>
+        {% endfor %}
+    </ul>
+{% endblock %}

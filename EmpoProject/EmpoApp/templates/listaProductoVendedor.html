@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Mis productos | Empo{% endblock %}
+
+{% block content %}
+    <h1 class="mb-4">Mis productos</h1>
+
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Producto</th>
+                    <th scope="col">Categoría</th>
+                    <th scope="col">Precio</th>
+                    <th scope="col">Stock</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col">Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for producto in page_obj %}
+                    <tr>
+                        <td>{{ producto.nombre }}</td>
+                        <td>{{ producto.categoria|default:"Sin categoría" }}</td>
+                        <td>${{ producto.precio }} CLP</td>
+                        <td>{{ producto.stock }}</td>
+                        <td>{{ producto.get_estado_display }}</td>
+                        <td>
+                            <a href="{% url 'asignar_etiquetas_producto' producto.pk %}" class="btn btn-outline-secondary btn-sm"> Etiquetas </a>
+                            <a href="{% url 'modificar_producto' producto.pk %}" class="btn btn-outline-primary btn-sm">Modificar</a>
+                            <a href="{% url 'borrar_producto' producto.pk %}" class="btn btn-outline-danger btn-sm">Desactivar</a>
+                        </td>
+                    </tr>
+
+                {% empty %}
+                    <tr>
+                        <td colspan="5">
+                            Todavía no has publicado productos.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+        <nav aria-label="Páginas de mis productos">
+            <ul class="pagination">
+                {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a
+                            class="page-link"
+                            href="?page={{ page_obj.previous_page_number }}"
+                        >
+                            Anterior
+                        </a>
+                    </li>
+                {% endif %}
+
+                <li class="page-item active">
+                    <span class="page-link" aria-current="page">
+                        {{ page_obj.number }}
+                        de {{ page_obj.paginator.num_pages }}
+                    </span>
+                </li>
+
+                {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a
+                            class="page-link"
+                            href="?page={{ page_obj.next_page_number }}"
+                        >
+                            Siguiente
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+    {% endif %}
+{% endblock %}

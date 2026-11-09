@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}Cerrar sesión | Empo{% endblock %}
+
+{% block content %}
+    <section class="card mx-auto" style="max-width: 480px;">
+        <div class="card-body">
+            {% if user.is_authenticated %}
+                <h1 class="h4">Cerrar sesión</h1>
+
+                <p>
+                    {{ user.username }}, ¿quieres cerrar tu sesión?
+                </p>
+
+                <form action="{% url 'logout' %}" method="post">
+                    {% csrf_token %}
+
+                    <button type="submit" class="btn btn-danger">
+                        Cerrar sesión
+                    </button>
+
+                    <a href="{% url 'home' %}" class="btn btn-secondary">
+                        Cancelar
+                    </a>
+                </form>
+            {% else %}
+                <p>No has iniciado sesión.</p>
+                <a href="{% url 'login' %}">Iniciar sesión</a>
+            {% endif %}
+        </div>
+    </section>
+{% endblock %}
