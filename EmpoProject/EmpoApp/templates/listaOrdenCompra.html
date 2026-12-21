@@ -22,51 +22,46 @@
             <tbody>
                 {% for orden in page_obj %}
                     <tr>
-                        <td>#{{ orden.pk }}</td>
+                        <td>
+                            #{{ orden.pk }}
+                            <div class="small text-body-secondary">
+                                {% if orden.orden_origen_id %}Orden de pago{% else %}Orden inicial{% endif %}
+                            </div>
+                        </td>
                         <td>{{ orden.fecha|date:"d/m/Y H:i" }}</td>
-                        <td>{{ orden.metodo_pago }}</td>
-                        <td>{{ orden.pasarela }}</td>
+                        <td>{{ orden.metodo_pago|default:"—" }}</td>
+                        <td>{{ orden.pasarela|default:"—" }}</td>
+                        <td>
+                            {% if orden.estado == "Pagada" %}
+                                <span class="badge text-bg-success">{{ orden.get_estado_display }}</span>
+                            {% elif orden.estado == "Cancelada" %}
+                                <span class="badge text-bg-danger">{{ orden.get_estado_display }}</span>
+                            {% elif orden.estado == "Reembolsada" %}
+                                <span class="badge text-bg-secondary">{{ orden.get_estado_display }}</span>
+                            {% else %}
+                                <span class="badge text-bg-warning">{{ orden.get_estado_display }}</span>
+                            {% endif %}
+                        </td>
                         <td>${{ orden.total }} CLP</td>
                         <td>
                             {% if not orden.orden_origen_id and orden.estado != "Cancelada" %}
-                                <a
-                                    href="{% url 'crear_nueva_orden' orden.pk %}"
-                                    class="btn btn-outline-primary btn-sm"
-                                >
+                                <a href="{% url 'crear_nueva_orden' orden.pk %}"
+                                   class="btn btn-outline-primary btn-sm">
                                     Seleccionar productos aprobados
                                 </a>
+                            {% elif orden.orden_origen_id and orden.estado == "Pendiente_Pago" %}
+                                <form method="post" action="{% url 'pagar_orden' orden.pk %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-success btn-sm">Pagar</button>
+                                </form>
                             {% else %}
                                 <span class="text-body-secondary">—</span>
                             {% endif %}
                         </td>
-
-                        <td>
-                            {% if orden.estado == "Pagada" %}
-                                <span class="badge text-bg-success">
-                                    {{ orden.get_estado_display }}
-                                </span>
-                            {% elif orden.estado == "Cancelada" %}
-                                <span class="badge text-bg-danger">
-                                    {{ orden.get_estado_display }}
-                                </span>
-                            {% elif orden.estado == "Reembolsada" %}
-                                <span class="badge text-bg-secondary">
-                                    {{ orden.get_estado_display }}
-                                </span>
-                            {% else %}
-                                <span class="badge text-bg-warning">
-                                    {{ orden.get_estado_display }}
-                                </span>
-                            {% endif %}
-                        </td>
-
-                        <td>${{ orden.total }} CLP</td>
                     </tr>
                 {% empty %}
                     <tr>
-                        <td colspan="7">
-                            Todavía no tienes órdenes de compra.
-                        </td>
+                        <td colspan="7">Todavía no tienes órdenes de compra.</td>
                     </tr>
                 {% endfor %}
             </tbody>
@@ -78,30 +73,17 @@
             <ul class="pagination justify-content-center">
                 {% if page_obj.has_previous %}
                     <li class="page-item">
-                        <a
-                            class="page-link"
-                            href="?page={{ page_obj.previous_page_number }}"
-                        >
-                            Anterior
-                        </a>
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}">Anterior</a>
                     </li>
                 {% endif %}
-
                 <li class="page-item active">
                     <span class="page-link" aria-current="page">
-                        {{ page_obj.number }}
-                        de {{ page_obj.paginator.num_pages }}
+                        {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
                     </span>
                 </li>
-
                 {% if page_obj.has_next %}
                     <li class="page-item">
-                        <a
-                            class="page-link"
-                            href="?page={{ page_obj.next_page_number }}"
-                        >
-                            Siguiente
-                        </a>
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}">Siguiente</a>
                     </li>
                 {% endif %}
             </ul>

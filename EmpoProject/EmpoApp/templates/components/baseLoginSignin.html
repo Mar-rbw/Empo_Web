@@ -12,10 +12,8 @@
                     <form method="post" enctype="multipart/form-data">
                         {% csrf_token %}
 
-                        {% if form.non_field_errors %}
-                            <div class="alert alert-danger" role="alert">
-                                {{ form.non_field_errors }}
-                            </div>
+                        {% if perfil_form.non_field_errors %}
+                            <div class="alert alert-danger" role="alert">{{ perfil_form.non_field_errors }}</div>
                         {% endif %}
 
                         {% block formulario %}{% endblock %}

@@ -18,7 +18,8 @@ from .models import (
     MetodoPago,
     PasarelaPago,
     Solicitud,
-    DetalleOrden
+    DetalleOrden,
+    OrdenCompra
 )
 
 class BootstrapFormMixin:
@@ -31,7 +32,7 @@ class BootstrapFormMixin:
             if widget.is_hidden:
                 continue
 
-            if isinstance(widget, forms.CheckboxInput):
+            if isinstance(widget, (forms.CheckboxInput, forms.CheckboxSelectMultiple)):
                 css_class = "form-check-input"
             elif isinstance(widget, forms.Select):
                 css_class = "form-select"
@@ -99,16 +100,15 @@ class NuevaOrdenForm(BootstrapFormMixin, forms.Form):
                 solicitud__comprador=usuario,
                 solicitud__estado=Solicitud.Estado.ACEPTADA,
                 detalle_origen__isnull=True,
-                detalle_pago__isnull=True,
             )
-            .exclude(
-                estado__in=[
-                    DetalleOrden.Estado.CANCELADO,
-                    DetalleOrden.Estado.REEMBOLSADO,
-                ]
-            )
+            .exclude(estado__in=[DetalleOrden.Estado.CANCELADO, DetalleOrden.Estado.REEMBOLSADO])
+            .exclude(detalles_pago__orden__estado__in=[
+                OrdenCompra.Estado.PENDIENTE_PAGO,
+                OrdenCompra.Estado.PROCESANDO,
+                OrdenCompra.Estado.PAGADA,
+            ])
             .order_by("pk")
-        )
+)
 
         self.fields["metodo_pago"].queryset = (
             MetodoPago.objects
@@ -347,15 +347,19 @@ class ProductoForm(BootstrapFormMixin, forms.ModelForm):
 
 
 class CategoriaForm(BootstrapFormMixin, forms.ModelForm):
-
     class Meta:
         model = Categoria
         fields = ["nombre"]
-        label = {"nombre":"Nombre"}
-        help_texts = {"nombre": "Ingrese nueva Categoria"}
-        widgets = {"nombre": forms.TextInput(attrs={"type": "text"})}
+        labels = {"nombre": "Nombre"}
+        help_texts = {"nombre": "Ingrese nueva categoría"}
 
-class RegistroForm(BootstrapFormMixin, forms.ModelForm):
+    def clean_nombre(self):
+        nombre = " ".join(self.cleaned_data["nombre"].split())
+        if Categoria.objects.filter(nombre__iexact=nombre).exclude(pk=self.instance.pk).exists():
+            raise forms.ValidationError("Ya existe una categoría con ese nombre.")
+        return nombre
+
+class RegistroForm(BootstrapFormMixin, UserCreationForm):
 
     first_name = forms.CharField(
         label="Nombre",

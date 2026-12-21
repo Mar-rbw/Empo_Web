@@ -103,33 +103,28 @@
                     </article>
                 {% endfor %}
             </section>
+                <aside class="col-12 col-lg-4" aria-labelledby="resumenTitulo">
+                    <div class="card">
+                        <div class="card-body">
+                            <h2 id="resumenTitulo" class="h4">Resumen</h2>
 
-            <aside class="col-12 col-lg-4" aria-labelledby="resumenTitulo">
-                <div class="card">
-                    <div class="card-body">
-                        <h2 id="resumenTitulo" class="h4">
-                            Resumen
-                        </h2>
+                            <p class="fs-5 fw-bold">Total estimado: ${{ total }} CLP</p>
 
-                        <p class="fs-5 fw-bold">
-                            Total estimado: ${{ total }} CLP
-                        </p>
-
-                        <p class="text-body-secondary">
-                            El carrito no reserva stock.
-                            Los productos requieren una solicitud
-                            aprobada antes del pago.
-                        </p>
-
-                        <a
-                            href="{% url 'listado_producto' %}"
-                            class="btn btn-outline-secondary w-100"
-                        >
-                            Seguir explorando
-                        </a>
+                            <p class="text-body-secondary">
+                                El carrito no reserva stock.
+                                Los productos requieren una solicitud
+                                aprobada antes del pago.
+                            </p>
+                            <form method="post" action="{% url 'enviar_solicitudes' %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-primary w-100 mb-2">Enviar solicitudes</button>
+                            </form>
+                            <a href="{% url 'listado_producto' %}" class="btn btn-outline-secondary w-100">
+                                Seguir explorando
+                            </a>
+                        </div>
                     </div>
-                </div>
-            </aside>
+                </aside>
         </div>
     {% else %}
         <p class="alert alert-info">

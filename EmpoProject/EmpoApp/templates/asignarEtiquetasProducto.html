@@ -6,42 +6,26 @@
     <h1 class="h3">Etiquetas de {{ producto.nombre }}</h1>
 
     <h2 class="h5 mt-4">Etiquetas actuales</h2>
-
     <ul class="list-unstyled d-flex gap-2 flex-wrap">
         {% for asignacion in asignadas %}
-            <li>
-                <span class="badge text-bg-secondary">
-                    {{ asignacion.etiqueta.nombre }}
-                </span>
-            </li>
+            <li><span class="badge text-bg-secondary">{{ asignacion.etiqueta.nombre }}</span></li>
         {% empty %}
             <li>Este producto todavía no tiene etiquetas.</li>
         {% endfor %}
     </ul>
 
     <h2 class="h5 mt-4">Agregar etiquetas</h2>
-
     <form method="post">
         {% csrf_token %}
         {{ form.as_p }}
-
-        <button type="submit" class="btn btn-primary">
-            Asignar etiquetas
-        </button>
-
-        <a
-            href="{% url 'lista_producto_vendedor' %}"
-            class="btn btn-outline-secondary"
-        >
+        <button type="submit" class="btn btn-primary">Asignar etiquetas</button>
+        <a href="{% url 'lista_producto_vendedor' %}" class="btn btn-outline-secondary">
             Volver a mis productos
         </a>
     </form>
-    <button type="submit" class="btn btn-primary">
-        <a
-            href="{% url 'crear_etiqueta' %}"
-            class="btn btn-outline-secondary"
-        >
-            Volver a mis productos
-        </a></button>
-    
+
+    <p class="mt-4">
+        ¿No encuentras la etiqueta?
+        <a href="{% url 'crear_etiqueta' %}">Crear etiqueta</a>
+    </p>
 {% endblock %}

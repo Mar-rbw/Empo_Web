@@ -126,8 +126,9 @@ class Producto(models.Model):
             validate_image_content,
         ]
     )
-    estado = models.CharField(max_length=20, choices=Estado.choices, default=Estado.AGOTADO)
     fecha_publicacion = models.DateTimeField(default=timezone.now)
+    estado = models.CharField(max_length=20, choices=Estado.choices, default=Estado.ACTIVO)
+    
 
     class Meta:
         db_table = "producto"
@@ -137,14 +138,19 @@ class Producto(models.Model):
 
     def clean(self):
         super().clean()
-        if (self.stock == 0) and (self.estado == self.Estado.ACTIVO):
+        if self.stock == 0 and self.estado == self.Estado.ACTIVO:
             raise ValidationError({"estado": "Un producto sin stock no puede estar Activo."})
+        if self.stock > 0 and self.estado == self.Estado.AGOTADO:
+            raise ValidationError({"estado": "Con stock disponible no puede estar Agotado."})
 
     def save(self, *args, **kwargs):
-        if (self.stock == 0) and (self.estado != self.Estado.INACTIVO):
+        if self.stock == 0 and self.estado != self.Estado.INACTIVO:
             self.estado = self.Estado.AGOTADO
-        elif (self.stock > 0) and (self.estado == self.Estado.AGOTADO):
+        elif self.stock > 0 and self.estado == self.Estado.AGOTADO:
             self.estado = self.Estado.ACTIVO
+        campos = kwargs.get("update_fields")
+        if campos is not None and "stock" in campos:
+            kwargs["update_fields"] = set(campos) | {"estado"}
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -427,7 +433,7 @@ class DetalleOrden(models.Model):
     orden = models.ForeignKey(OrdenCompra, on_delete=models.PROTECT, related_name="detalles", db_column="id_orden")
     producto = models.ForeignKey(Producto, on_delete=models.PROTECT, related_name="detalles_orden", db_column="id_producto")
     solicitud = models.ForeignKey(Solicitud, on_delete=models.PROTECT, related_name="detalles_orden", db_column="id_solicitud")
-    detalle_origen = models.OneToOneField("self", on_delete=models.PROTECT, null=True, blank=True, related_name="detalle_pago")
+    detalle_origen = models.ForeignKey("self", on_delete=models.PROTECT, null=True, blank=True, related_name="detalles_pago")
     nombre_producto = models.CharField(max_length=200, null=True)
     descripcion_producto = models.TextField(max_length=500, null=True)
     cantidad = models.PositiveIntegerField()

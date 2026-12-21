@@ -43,6 +43,7 @@ def validate_image_content(image):
 
     except (
         OSError,
+        SyntaxError,
         Image.DecompressionBombError,
         Image.DecompressionBombWarning,
     ) as exc:

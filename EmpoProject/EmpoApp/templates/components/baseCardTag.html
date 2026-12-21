@@ -1,3 +1,7 @@
-<ul>
-    <li></li>
+<ul class="list-inline">
+    {% for asignada in producto.etiquetas_asignadas.all %}
+        <li class="list-inline-item badge text-bg-secondary">{{ asignada.etiqueta.nombre }}</li>
+    {% empty %}
+        <li class="list-inline-item text-body-secondary">Sin etiquetas</li>
+    {% endfor %}
 </ul>

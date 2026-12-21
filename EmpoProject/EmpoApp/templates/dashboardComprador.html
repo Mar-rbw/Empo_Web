@@ -179,16 +179,10 @@
                                     {{ detalle.get_estado_display }}
                                 </p>
 
-                                <label for="avance-{{ forloop.counter }}" class="form-label">
+                                <label for="avance-{{ detalle.pk }}" class="form-label">
                                     Avance de {{ detalle.producto.nombre }}
                                 </label>
-                                <progress 
-                                    id="avance-{{ forloop.counter }}"
-                                    class="progress w-100" 
-                                    value="{{ detalle.avance }}" 
-                                    max="100"
-                                    style="height: 1rem;"
-                                >
+                                <progress id="avance-{{ detalle.pk }}" class="progress w-100" value="{{ detalle.avance }}" max="100" style="height: 1rem;">
                                     {{ detalle.avance }}%
                                 </progress>
 

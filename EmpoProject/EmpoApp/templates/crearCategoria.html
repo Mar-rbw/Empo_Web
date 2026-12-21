@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Crear categoría | Empo{% endblock %}
+
+{% block content %}
+    <h1 class="mb-4">Crear categoría</h1>
+
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn btn-primary">Crear categoría</button>
+        <a href="{% url 'crear_producto' %}" class="btn btn-outline-secondary">Cancelar</a>
+    </form>
+{% endblock %}

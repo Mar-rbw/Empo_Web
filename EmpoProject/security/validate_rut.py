@@ -10,6 +10,7 @@ def normalizar_rut(rut):
 
 
 def validate_rut(rut):
+
     normalizado = normalizar_rut(rut)
 
     if (
@@ -20,6 +21,8 @@ def validate_rut(rut):
         raise ValidationError("RUT inválido (módulo 11).")
 
     cuerpo = normalizado[:-1]
+    if not 7 <= len(cuerpo) <= 8:
+        raise ValidationError("RUT inválido (módulo 11).")
     dv = normalizado[-1]
 
     suma = sum(

@@ -16,8 +16,11 @@ def bloquear_usuario(*, operador, usuario_id):
         raise PermissionDenied("Acceso no permitido.")
 
     usuario = get_user_model()
+    
 
     usuario = usuario.objects.select_for_update().get(pk=usuario_id)
+    if usuario.pk == operador.pk or usuario.is_superuser:
+        raise PermissionDenied("No puedes bloquear esta cuenta.")
     perfil = PerfilUsuario.objects.select_for_update().get(
         usuario=usuario
     )

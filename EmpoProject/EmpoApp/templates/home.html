@@ -19,42 +19,16 @@
 
     <!-- Contadores -->
     <section class="mb-5" aria-labelledby="resumenTitulo">
-        <h2 id="resumenTitulo" class="h4 mb-3">
-            Empo en cifras
-        </h2>
-
+        <h2 id="resumenTitulo" class="h4 mb-3">Empo en cifras</h2>
         <div class="row g-3">
             <div class="col-12 col-md-4">
-                <div class="card h-100 text-center">
-                    <div class="card-body">
-                        <p class="fs-2 fw-bold mb-1">
-                            {{ total_productos }}
-                        </p>
-                        <p class="mb-0">Productos activos</p>
-                    </div>
-                </div>
+                {% include "components/baseCardCantidadProducto.html" with titulo="Productos activos" cantidad=total_productos %}
             </div>
-
             <div class="col-12 col-md-4">
-                <div class="card h-100 text-center">
-                    <div class="card-body">
-                        <p class="fs-2 fw-bold mb-1">
-                            {{ total_etiquetas }}
-                        </p>
-                        <p class="mb-0">Etiquetas en productos activos</p>
-                    </div>
-                </div>
+                {% include "components/baseCardCantidadProducto.html" with titulo="Etiquetas en productos activos" cantidad=total_etiquetas %}
             </div>
-
             <div class="col-12 col-md-4">
-                <div class="card h-100 text-center">
-                    <div class="card-body">
-                        <p class="fs-2 fw-bold mb-1">
-                            {{ total_pedidos }}
-                        </p>
-                        <p class="mb-0">Órdenes pagadas</p>
-                    </div>
-                </div>
+                {% include "components/baseCardCantidadProducto.html" with titulo="Órdenes pagadas" cantidad=total_pedidos %}
             </div>
         </div>
     </section>

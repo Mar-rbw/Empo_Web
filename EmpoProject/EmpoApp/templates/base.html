@@ -111,37 +111,23 @@
                 {% endif %}
 
                 <nav class="d-grid gap-2" aria-label="Mi cuenta">
-                    <a
-                        class="btn btn-outline-secondary"
-                        href="{% url 'carrito_compra' %}"
-                    >
-                        Mi carrito
-                    </a>
+                    <a class="btn btn-outline-secondary" href="{% url 'dashboard_comprador' %}">Mis compras</a>
+                    <a class="btn btn-outline-secondary" href="{% url 'carrito_compra' %}">Mi carrito</a>
+                    <a class="btn btn-outline-secondary" href="{% url 'lista_solicitudes_comprador' %}">Mis solicitudes</a>
+                    <a class="btn btn-outline-secondary" href="{% url 'lista_ordenes_compra' %}">Mis órdenes</a>
 
                     {% if user.perfil.rol == "Vendedor" %}
-                        <a
-                            class="btn btn-outline-secondary"
-                            href="{% url 'dashboard_vendedor' %}"
-                        >
-                            Panel de vendedor
-                        </a>
+                        <a class="btn btn-outline-secondary" href="{% url 'dashboard_vendedor' %}">Panel de vendedor</a>
+                        <a class="btn btn-outline-secondary" href="{% url 'lista_producto_vendedor' %}">Mis productos</a>
+                        <a class="btn btn-outline-secondary" href="{% url 'lista_solicitudes_vendedor' %}">Solicitudes recibidas</a>
                     {% endif %}
 
-                    <a
-                        class="btn btn-outline-secondary"
-                        href="{% url 'password_change' %}"
-                    >
-                        Cambiar contraseña
-                    </a>
+                    <a class="btn btn-outline-secondary" href="{% url 'editar_perfil' %}">Editar perfil</a>
+                    <a class="btn btn-outline-secondary" href="{% url 'password_change' %}">Cambiar contraseña</a>
 
                     <form method="post" action="{% url 'logout_confirmar' %}">
                         {% csrf_token %}
-                        <button
-                            type="submit"
-                            class="btn btn-outline-danger w-100"
-                        >
-                            Cerrar sesión
-                        </button>
+                        <button type="submit" class="btn btn-outline-danger w-100">Cerrar sesión</button>
                     </form>
                 </nav>
             </div>

@@ -17,14 +17,15 @@ from .form import (FiltroProductoForm, AgregarCarritoForm,
                    RegistroForm, PerfilUsuarioForm,
                    AccionCarritoForm, AsignarEtiquetasForm,
                    ProductoForm,NuevaOrdenForm,
-                   EtiquetaForm)
+                   EtiquetaForm, CategoriaForm)
 
 from .models import (Producto, Etiqueta,
                     OrdenCompra, PerfilUsuario,
                     DetalleCarrito, CarritoCompra,
                     DetalleOrden, Solicitud,
                     Pago, EtiquetaProducto,
-                    PasarelaPago, MetodoPago,)
+                    PasarelaPago, MetodoPago,
+                    Categoria)
 
 from security.exigir_usuario_activo import exigir_usuario_activo
 from security.roles_required import roles_required
@@ -33,8 +34,12 @@ from security.exigir_vendedor_activo import exigir_vendedor_activo
 
 from urllib.parse import urlencode
 from django.utils import timezone
-
+from security import descontar_stock
+from security.responder_solicitud import responder_solicitud
+from django.contrib.auth import logout
+from security.aprobar_pago import aprobar_pago
 import logging
+
 
 
 
@@ -45,35 +50,17 @@ logger = logging.getLogger(__name__)
 def playground(request):
     return render(request, "playground.html")
 
-def error_403(request, exception):
-    return render(
-        request,
-        "403.html",
-        status=403,
-    )
+def error_403(request, exception=None):
+    return render(request, "403.html", status=403)
 
-def error_csrf(request, reason="No pudimos validar el envío del formulario. Vuelve a abrir la página e inténtalo nuevamente"):
-    return render(
-        request,
-        "errors/csrf.html",
-        status=403,
-    )
+def error_404(request, exception=None):
+    return render(request, "errors/404.html", status=404)
 
-def error_404(request, exception):
-    return render(
-        request,
-        "errors/404.html",
-        status=404,
-    )
-
+def error_csrf(request, reason=""):
+    return render(request, "errors/csrf.html", status=403)
 
 def error_500(request):
-    # No ejecuta los procesadores de contexto del request.
-    return render(
-        None,
-        "errors/500.html",
-        status=500,
-    )
+    return render(None, "errors/500.html", status=500)
 
 def _procesar_registro(request, usuario_form, perfil_form):
     """Valida y guarda la cuenta junto con su perfil."""
@@ -596,12 +583,8 @@ def dashboard_comprador(request):
     )
 
     ordenes_pendientes = ordenes_usuario.filter(
-        estado__in=[
-            OrdenCompra.Estado.PENDIENTE,
-            OrdenCompra.Estado.PENDIENTE_APROBACION,
-            OrdenCompra.Estado.PENDIENTE_PAGO,
-            OrdenCompra.Estado.PROCESANDO,
-        ],
+        orden_origen__isnull=False,
+        estado__in=[OrdenCompra.Estado.PENDIENTE_PAGO, OrdenCompra.Estado.PROCESANDO],
     ).count()
 
     # Más reciente por fecha de solicitud, no por fecha de aprobación.
@@ -1178,7 +1161,7 @@ def lista_ordenes_compra(request):
 
     return render(
         request,
-        "listaOrdenesCompra.html",
+        "listaOrdenCompra.html",
         {"page_obj": page_obj},
     )
 
@@ -1188,9 +1171,7 @@ def lista_ordenes_compra(request):
 def crear_orden_desde_solicitudes(
     *,
     comprador,
-    solicitudes_ids,
-    metodo_pago_id,
-    pasarela_id,
+    solicitudes_ids
 ):
     exigir_usuario_activo(comprador)
 
@@ -1245,24 +1226,6 @@ def crear_orden_desde_solicitudes(
         )
     }
 
-    try:
-        metodo = MetodoPago.objects.get(
-            pk=metodo_pago_id,
-            estado=MetodoPago.Estado.ACTIVO,
-        )
-
-        pasarela = PasarelaPago.objects.get(
-            pk=pasarela_id,
-            estado=PasarelaPago.Estado.OPERATIVA,
-        )
-    except (
-        MetodoPago.DoesNotExist,
-        PasarelaPago.DoesNotExist,
-    ) as exc:
-        raise ValidationError(
-            "El método o la pasarela ya no están disponibles."
-        ) from exc
-
     cantidades_por_producto = {}
 
     for solicitud in solicitudes:
@@ -1311,28 +1274,25 @@ def crear_orden_desde_solicitudes(
 
     orden = OrdenCompra(
         usuario=comprador,
-        metodo_pago=metodo,
-        pasarela=pasarela,
-        estado=OrdenCompra.Estado.PENDIENTE_PAGO,
+        estado=OrdenCompra.Estado.PENDIENTE,
         total=total,
     )
-
     orden.full_clean()
     orden.save()
 
     for solicitud in solicitudes:
         producto = productos[solicitud.producto_id]
-
         detalle = DetalleOrden(
             orden=orden,
             producto=producto,
             solicitud=solicitud,
+            nombre_producto=producto.nombre,
+            descripcion_producto=producto.descripcion,
             cantidad=solicitud.cantidad,
             precio_unitario=producto.precio,
             subtotal=solicitud.cantidad * producto.precio,
             estado=DetalleOrden.Estado.PENDIENTE,
         )
-
         detalle.full_clean()
         detalle.save()
 
@@ -1590,3 +1550,163 @@ def crear_nueva_orden(request, orden_id):
             "orden_inicial": orden_inicial,
         },
     )
+    
+@transaction.atomic
+def aprobar_pago(*, pago_id):
+    pago = Pago.objects.select_for_update().get(pk=pago_id)
+    orden = OrdenCompra.objects.select_for_update().get(pk=pago.orden_id)
+
+    if (pago.estado not in {Pago.Estado.PENDIENTE, Pago.Estado.PROCESANDO}
+            or orden.estado != OrdenCompra.Estado.PENDIENTE_PAGO):
+        raise ValidationError("Este pago no se puede aprobar.")
+
+    for detalle in orden.detalles.order_by("producto_id"):
+        descontar_stock(producto_id=detalle.producto_id, cantidad=detalle.cantidad)
+
+    pago.estado = Pago.Estado.APROBADO
+    pago.save(update_fields=["estado"])
+    orden.estado = OrdenCompra.Estado.PAGADA
+    orden.save(update_fields=["estado"])
+
+
+@roles_required(PerfilUsuario.Rol.COMPRADOR, PerfilUsuario.Rol.VENDEDOR)
+@permission_required(f"{Solicitud._meta.app_label}.add_solicitud", raise_exception=True)
+@require_POST
+def enviar_solicitudes(request):
+    try:
+        with transaction.atomic():
+            get_user_model().objects.select_for_update().get(pk=request.user.pk)
+            carrito = (
+                CarritoCompra.objects.select_for_update()
+                .filter(comprador=request.user, estado=CarritoCompra.Estado.ACTIVO)
+                .order_by("pk")
+                .first()
+            )
+            if carrito is None or not carrito.detalles.exists():
+                raise ValidationError("Tu carrito está vacío.")
+
+            for d in carrito.detalles.order_by("producto_id"):
+                producto = _obtener_producto_disponible(d.producto_id, request.user.pk)
+                s = Solicitud(producto=producto, comprador=request.user, cantidad=d.cantidad)
+                s.full_clean()
+                s.save()
+
+            carrito.estado = CarritoCompra.Estado.CONVERTIDO
+            carrito.save(update_fields=["estado"])
+    except ValidationError as exc:
+        for m in exc.messages:
+            messages.error(request, m)
+        return redirect("carrito_compra")
+
+    messages.success(request, "Solicitudes enviadas.")
+    return redirect("lista_solicitudes_comprador")
+
+
+@roles_required(PerfilUsuario.Rol.COMPRADOR, PerfilUsuario.Rol.VENDEDOR)
+@permission_required(f"{Solicitud._meta.app_label}.add_solicitud", raise_exception=True)
+@require_POST
+def enviar_solicitudes(request):
+    try:
+        with transaction.atomic():
+            get_user_model().objects.select_for_update().get(pk=request.user.pk)
+            carrito = (
+                CarritoCompra.objects.select_for_update()
+                .filter(comprador=request.user, estado=CarritoCompra.Estado.ACTIVO)
+                .order_by("pk").first()
+            )
+            if carrito is None or not carrito.detalles.exists():
+                raise ValidationError("Tu carrito está vacío.")
+            for d in carrito.detalles.order_by("producto_id"):
+                producto = _obtener_producto_disponible(d.producto_id, request.user.pk)
+                s = Solicitud(producto=producto, comprador=request.user, cantidad=d.cantidad)
+                s.full_clean()
+                s.save()
+            carrito.estado = CarritoCompra.Estado.CONVERTIDO
+            carrito.save(update_fields=["estado"])
+    except ValidationError as exc:
+        for m in exc.messages:
+            messages.error(request, m)
+        return redirect("carrito_compra")
+    messages.success(request, "Solicitudes enviadas.")
+    return redirect("lista_solicitudes_comprador")
+
+
+@roles_required(PerfilUsuario.Rol.COMPRADOR, PerfilUsuario.Rol.VENDEDOR)
+@permission_required(f"{OrdenCompra._meta.app_label}.add_ordencompra", raise_exception=True)
+@require_POST
+def crear_orden_inicial(request):
+    ids = [int(x) for x in request.POST.getlist("solicitudes") if x.isdigit()]
+    try:
+        orden = crear_orden_desde_solicitudes(comprador=request.user, solicitudes_ids=ids)
+    except ValidationError as exc:
+        for m in exc.messages:
+            messages.error(request, m)
+        return redirect("lista_solicitudes_comprador")
+    messages.success(request, f"Orden #{orden.pk} creada. Ahora elige el método de pago.")
+    return redirect("crear_nueva_orden", orden_id=orden.pk)
+
+
+@roles_required(PerfilUsuario.Rol.COMPRADOR, PerfilUsuario.Rol.VENDEDOR)
+@permission_required(f"{OrdenCompra._meta.app_label}.add_ordencompra", raise_exception=True)
+@require_POST
+def pagar_orden(request, orden_id):
+    """Pago simulado: crea el Pago, descuenta stock y marca la orden como pagada."""
+    orden = get_object_or_404(
+        OrdenCompra,
+        pk=orden_id,
+        usuario=request.user,
+        orden_origen__isnull=False,
+        estado=OrdenCompra.Estado.PENDIENTE_PAGO,
+    )
+    try:
+        with transaction.atomic():
+            pago = Pago.objects.create(orden=orden, monto=orden.total)
+            aprobar_pago(pago_id=pago.pk)
+    except ValidationError as exc:
+        for m in exc.messages:
+            messages.error(request, m)
+    else:
+        messages.success(request, f"Pago de la orden #{orden.pk} aprobado.")
+    return redirect("lista_ordenes_compra")
+
+
+@roles_required(PerfilUsuario.Rol.COMPRADOR, PerfilUsuario.Rol.VENDEDOR)
+@require_POST
+def cancelar_solicitud(request, solicitud_id):
+    with transaction.atomic():
+        s = get_object_or_404(
+            Solicitud.objects.select_for_update(),
+            pk=solicitud_id, comprador=request.user,
+        )
+        if s.estado != Solicitud.Estado.PENDIENTE:
+            messages.error(request, "Solo puedes cancelar solicitudes pendientes.")
+        else:
+            s.estado = Solicitud.Estado.CANCELADA
+            s.save(update_fields=["estado"])
+            messages.success(request, "Solicitud cancelada.")
+    return redirect("lista_solicitudes_comprador")
+
+
+@roles_required(PerfilUsuario.Rol.COMPRADOR, PerfilUsuario.Rol.VENDEDOR)
+@require_http_methods(["GET", "POST"])
+def editar_perfil(request):
+    form = PerfilUsuarioForm(
+        request.POST or None, request.FILES or None, instance=request.user.perfil
+    )
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Perfil actualizado.")
+        return redirect("editar_perfil")
+    return render(request, "editarPerfil.html", {"form": form})
+
+
+@roles_required(PerfilUsuario.Rol.VENDEDOR)
+@permission_required(f"{Categoria._meta.app_label}.add_categoria", raise_exception=True)
+@require_http_methods(["GET", "POST"])
+def crear_categoria(request):
+    form = CategoriaForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Categoría creada.")
+        return redirect("crear_producto")
+    return render(request, "crearCategoria.html", {"form": form})

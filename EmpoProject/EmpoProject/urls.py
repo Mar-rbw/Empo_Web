@@ -65,8 +65,12 @@ urlpatterns = [
     path("compras/ordenes/", EmpoApp.lista_ordenes_compra, name="lista_ordenes_compra"),
     path("compras/ordenes/crear/", EmpoApp.crear_nueva_orden, name="crear_nueva_orden"),
     path("compras/ordenes/<int:orden_id>/crear-pago/",EmpoApp.crear_nueva_orden,name="crear_nueva_orden"),
-    path("vendedor/productos/<int:producto_id>/etiquetas/", EmpoApp.asignar_etiquetas_producto, name="asignar_etiquetas_producto",
-),
-    
+    path("vendedor/productos/<int:producto_id>/etiquetas/", EmpoApp.asignar_etiquetas_producto, name="asignar_etiquetas_producto"),
+    path("carrito/solicitar/", EmpoApp.enviar_solicitudes, name="enviar_solicitudes"),
+    path("ordenes/crear/", EmpoApp.crear_orden_inicial, name="crear_orden_inicial"),
+    path("ordenes/<int:orden_id>/pagar/", EmpoApp.pagar_orden, name="pagar_orden"),
+    path("solicitudes/<int:solicitud_id>/cancelar/", EmpoApp.cancelar_solicitud, name="cancelar_solicitud"),
+    path("perfil/editar/", EmpoApp.editar_perfil, name="editar_perfil"),
+    path("categorias/crear/", EmpoApp.crear_categoria, name="crear_categoria"),
 ] + static(settings.MEDIA_URL,
            document_root=settings.MEDIA_ROOT)
