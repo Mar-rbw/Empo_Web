@@ -5,85 +5,64 @@
 {% block content %}
     <h1 class="mb-4">Mis solicitudes de compra</h1>
 
-    <form method="post" action="{% url 'crear_orden_inicial' %}">
-        {% csrf_token %}
-
-        <div class="table-responsive">
-            <table class="table align-middle">
-                <thead>
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">Solicitud</th>
+                    <th scope="col">Producto</th>
+                    <th scope="col">Vendedor</th>
+                    <th scope="col">Cantidad</th>
+                    <th scope="col">Fecha</th>
+                    <th scope="col">Estado</th>
+                    <th scope="col">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for solicitud in page_obj %}
                     <tr>
-                        <th scope="col"><span class="visually-hidden">Seleccionar</span></th>
-                        <th scope="col">Solicitud</th>
-                        <th scope="col">Producto</th>
-                        <th scope="col">Vendedor</th>
-                        <th scope="col">Cantidad</th>
-                        <th scope="col">Fecha</th>
-                        <th scope="col">Estado</th>
-                        <th scope="col">Acciones</th>
+                        <td>#{{ solicitud.pk }}</td>
+                        <td>{{ solicitud.producto.nombre }}</td>
+                        <td>{{ solicitud.producto.vendedor.username }}</td>
+                        <td>{{ solicitud.cantidad }}</td>
+                        <td>{{ solicitud.fecha|date:"d/m/Y H:i" }}</td>
+                        <td>
+                            {% if solicitud.estado == "Aceptada" %}
+                                <span class="badge text-bg-success">Aceptada</span>
+                            {% elif solicitud.estado == "Rechazada" %}
+                                <span class="badge text-bg-danger">Rechazada</span>
+                            {% elif solicitud.estado == "Cancelada" %}
+                                <span class="badge text-bg-secondary">Cancelada</span>
+                            {% else %}
+                                <span class="badge text-bg-warning">{{ solicitud.get_estado_display }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if solicitud.estado == "Pendiente" %}
+                                <form method="post" action="{% url 'cancelar_solicitud' solicitud.pk %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Cancelar</button>
+                                </form>
+                            {% elif solicitud.estado == "Aceptada" %}
+                                <a href="{% url 'lista_ordenes_compra' %}" class="btn btn-outline-primary btn-sm">
+                                    Ir a mis órdenes
+                                </a>
+                            {% else %}
+                                <span class="text-body-secondary">—</span>
+                            {% endif %}
+                        </td>
                     </tr>
-                </thead>
-                <tbody>
-                    {% for solicitud in page_obj %}
-                        <tr>
-                            <td>
-                                {% if solicitud.estado == "Aceptada" %}
-                                    <input type="checkbox" class="form-check-input" name="solicitudes"
-                                           value="{{ solicitud.pk }}"
-                                           aria-label="Incluir solicitud {{ solicitud.pk }}">
-                                {% endif %}
-                            </td>
-                            <td>#{{ solicitud.pk }}</td>
-                            <td>{{ solicitud.producto.nombre }}</td>
-                            <td>{{ solicitud.producto.vendedor.username }}</td>
-                            <td>{{ solicitud.cantidad }}</td>
-                            <td>{{ solicitud.fecha|date:"d/m/Y H:i" }}</td>
-                            <td>
-                                {% if solicitud.estado == "Aceptada" %}
-                                    <span class="badge text-bg-success">Aceptada</span>
-                                {% elif solicitud.estado == "Rechazada" %}
-                                    <span class="badge text-bg-danger">Rechazada</span>
-                                {% elif solicitud.estado == "Cancelada" %}
-                                    <span class="badge text-bg-secondary">Cancelada</span>
-                                {% else %}
-                                    <span class="badge text-bg-warning">{{ solicitud.get_estado_display }}</span>
-                                {% endif %}
-                            </td>
-                            <td>
-                                {% if solicitud.estado == "Pendiente" %}
-                                    <button type="submit" form="cancelar-{{ solicitud.pk }}"
-                                            class="btn btn-outline-danger btn-sm">
-                                        Cancelar
-                                    </button>
-                                {% else %}
-                                    <span class="text-body-secondary">—</span>
-                                {% endif %}
-                            </td>
-                        </tr>
-                    {% empty %}
-                        <tr>
-                            <td colspan="8">Todavía no has enviado solicitudes.</td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-
-        <button type="submit" class="btn btn-primary">
-            Crear orden con las seleccionadas
-        </button>
-    </form>
-
-    {% for solicitud in page_obj %}
-        {% if solicitud.estado == "Pendiente" %}
-            <form id="cancelar-{{ solicitud.pk }}" method="post"
-                  action="{% url 'cancelar_solicitud' solicitud.pk %}">
-                {% csrf_token %}
-            </form>
-        {% endif %}
-    {% endfor %}
+                {% empty %}
+                    <tr>
+                        <td colspan="7">Todavía no has enviado solicitudes.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 
     {% if page_obj.has_other_pages %}
-        <nav class="mt-4" aria-label="Páginas de mis solicitudes">
+        <nav aria-label="Páginas de mis solicitudes">
             <ul class="pagination justify-content-center">
                 {% if page_obj.has_previous %}
                     <li class="page-item">

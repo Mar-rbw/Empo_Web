@@ -779,10 +779,13 @@ def responder_solicitud_view(request, solicitud_id):
         for mensaje in exc.messages:
             messages.error(request, mensaje)
     else:
-        messages.success(
-            request,
-            "Solicitud respondida correctamente.",
-        )
+        if accion == "aceptar":
+            messages.success(
+                request,
+                "Solicitud aceptada y enviada a la orden de compra del comprador.",
+            )
+        else:
+            messages.success(request, "Solicitud rechazada.")
 
     return redirect("dashboard_vendedor")
 
@@ -1166,139 +1169,6 @@ def lista_ordenes_compra(request):
     )
 
 
-
-@transaction.atomic
-def crear_orden_desde_solicitudes(
-    *,
-    comprador,
-    solicitudes_ids
-):
-    exigir_usuario_activo(comprador)
-
-    permiso = f"{OrdenCompra._meta.app_label}.add_ordencompra"
-
-    if not comprador.has_perm(permiso):
-        raise PermissionDenied("No puedes crear órdenes.")
-
-    ids = set(solicitudes_ids)
-
-    if not ids:
-        raise ValidationError(
-            "Selecciona al menos una solicitud."
-        )
-
-    # Bloquear solicitudes sin un JOIN a la relación opcional.
-    solicitudes = list(
-        Solicitud.objects
-        .select_for_update()
-        .filter(
-            pk__in=ids,
-            comprador=comprador,
-            estado=Solicitud.Estado.ACEPTADA,
-        )
-        .order_by("pk")
-    )
-
-    if len(solicitudes) != len(ids):
-        raise ValidationError(
-            "Alguna solicitud ya no está disponible."
-        )
-
-    if DetalleOrden.objects.filter(
-        solicitud_id__in=ids,
-    ).exists():
-        raise ValidationError(
-            "Alguna solicitud ya pertenece a una orden."
-        )
-
-    productos = {
-        producto.pk: producto
-        for producto in (
-            Producto.objects
-            .select_for_update()
-            .filter(
-                pk__in={
-                    solicitud.producto_id
-                    for solicitud in solicitudes
-                }
-            )
-            .order_by("pk")
-        )
-    }
-
-    cantidades_por_producto = {}
-
-    for solicitud in solicitudes:
-        producto = productos[solicitud.producto_id]
-
-        if producto.vendedor_id == comprador.pk:
-            raise ValidationError(
-                "No puedes comprar tus propios productos."
-            )
-
-        vendedor_activo = PerfilUsuario.objects.filter(
-            usuario_id=producto.vendedor_id,
-            usuario__is_active=True,
-            rol=PerfilUsuario.Rol.VENDEDOR,
-            estado=PerfilUsuario.Estado.ACTIVO,
-        ).exists()
-
-        if (
-            producto.estado != Producto.Estado.ACTIVO
-            or not vendedor_activo
-        ):
-            raise ValidationError(
-                f"El producto {producto.nombre} no está disponible."
-            )
-
-        cantidades_por_producto[producto.pk] = (
-            cantidades_por_producto.get(producto.pk, 0)
-            + solicitud.cantidad
-        )
-
-    # Comprobar la suma, por si hay varias solicitudes
-    # aceptadas para el mismo producto.
-    for producto_id, cantidad in cantidades_por_producto.items():
-        producto = productos[producto_id]
-
-        if cantidad > producto.stock:
-            raise ValidationError(
-                f"Stock insuficiente para {producto.nombre}."
-            )
-
-    total = sum(
-        solicitud.cantidad
-        * productos[solicitud.producto_id].precio
-        for solicitud in solicitudes
-    )
-
-    orden = OrdenCompra(
-        usuario=comprador,
-        estado=OrdenCompra.Estado.PENDIENTE,
-        total=total,
-    )
-    orden.full_clean()
-    orden.save()
-
-    for solicitud in solicitudes:
-        producto = productos[solicitud.producto_id]
-        detalle = DetalleOrden(
-            orden=orden,
-            producto=producto,
-            solicitud=solicitud,
-            nombre_producto=producto.nombre,
-            descripcion_producto=producto.descripcion,
-            cantidad=solicitud.cantidad,
-            precio_unitario=producto.precio,
-            subtotal=solicitud.cantidad * producto.precio,
-            estado=DetalleOrden.Estado.PENDIENTE,
-        )
-        detalle.full_clean()
-        detalle.save()
-
-    return orden
-
-
 @transaction.atomic
 def crear_orden_pago(
     *,
@@ -1630,20 +1500,6 @@ def enviar_solicitudes(request):
     messages.success(request, "Solicitudes enviadas.")
     return redirect("lista_solicitudes_comprador")
 
-
-@roles_required(PerfilUsuario.Rol.COMPRADOR, PerfilUsuario.Rol.VENDEDOR)
-@permission_required(f"{OrdenCompra._meta.app_label}.add_ordencompra", raise_exception=True)
-@require_POST
-def crear_orden_inicial(request):
-    ids = [int(x) for x in request.POST.getlist("solicitudes") if x.isdigit()]
-    try:
-        orden = crear_orden_desde_solicitudes(comprador=request.user, solicitudes_ids=ids)
-    except ValidationError as exc:
-        for m in exc.messages:
-            messages.error(request, m)
-        return redirect("lista_solicitudes_comprador")
-    messages.success(request, f"Orden #{orden.pk} creada. Ahora elige el método de pago.")
-    return redirect("crear_nueva_orden", orden_id=orden.pk)
 
 
 @roles_required(PerfilUsuario.Rol.COMPRADOR, PerfilUsuario.Rol.VENDEDOR)
