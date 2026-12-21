@@ -72,5 +72,7 @@ urlpatterns = [
     path("solicitudes/<int:solicitud_id>/cancelar/", EmpoApp.cancelar_solicitud, name="cancelar_solicitud"),
     path("perfil/editar/", EmpoApp.editar_perfil, name="editar_perfil"),
     path("categorias/crear/", EmpoApp.crear_categoria, name="crear_categoria"),
+    path("vendedor/productos/<int:producto_id>/etiquetas/<int:etiqueta_id>/quitar/", EmpoApp.quitar_etiqueta_producto, name="quitar_etiqueta_producto"
+),
 ] + static(settings.MEDIA_URL,
            document_root=settings.MEDIA_ROOT)

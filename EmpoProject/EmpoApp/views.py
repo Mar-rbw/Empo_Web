@@ -1710,3 +1710,36 @@ def crear_categoria(request):
         messages.success(request, "Categoría creada.")
         return redirect("crear_producto")
     return render(request, "crearCategoria.html", {"form": form})
+
+from django.shortcuts import get_object_or_404, redirect
+from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
+from django.contrib import messages
+
+@login_required
+@require_POST
+def quitar_etiqueta_producto(request, producto_id, etiqueta_id):
+
+    producto = get_object_or_404(
+        Producto,
+        id=producto_id,
+        vendedor=request.user
+    )
+
+    asignacion = get_object_or_404(
+        EtiquetaProducto,
+        producto=producto,
+        etiqueta_id=etiqueta_id
+    )
+
+    asignacion.delete()
+
+    messages.success(
+        request,
+        "Etiqueta eliminada del producto correctamente."
+    )
+
+    return redirect(
+        "asignar_etiquetas_producto",
+        producto_id=producto.id
+    )

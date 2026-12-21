@@ -73,7 +73,6 @@
         </button>
     </form>
 
-    {# Formularios de cancelación: fuera del formulario principal #}
     {% for solicitud in page_obj %}
         {% if solicitud.estado == "Pendiente" %}
             <form id="cancelar-{{ solicitud.pk }}" method="post"
